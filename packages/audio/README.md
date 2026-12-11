@@ -1,6 +1,6 @@
 # skeleton_audio
 
-Background music and sound effects for an app that picks `--packages audio` (a game, a serial): each is on or off with a volume from 0 to 1, kept on the device; the music loops and changes track with a short fade, pauses while the app is in the background; effects overlap. No backend, no web twin. The sound files are the app's.
+Background music and sound effects for an app that picks `--packages audio` (a game, a serial): each is on or off with a volume from 0 to 1, kept on the device; the music is a track on a loop or a playlist (asset or file on the device), changes track with a short fade, pauses while the app is in the background; effects overlap. No backend, no web twin. The sound files are the app's.
 
 | Piece | What it is |
 |---|---|
@@ -8,7 +8,8 @@ Background music and sound effects for an app that picks `--packages audio` (a g
 | `audioSettingsProvider` · `AudioSettingsController` | The settings now. `setBgmEnabled` · `setBgmVolume` · `setSfxEnabled` · `setSfxVolume` show the change at once and write it to the store (a volume is clamped to 0..1) |
 | `AudioSettingsStore` · `SharedPreferencesAudioSettingsStore` | Where it is kept. `loadSavedAudioSettings(store)` reads it; `savedAudioSettingsProvider` hands it to the app before the first frame |
 | `AudioSettingsSection(labels:)` | A switch and a slider for the music and for the effects. A slider is disabled while its sound is off. `AudioLabels` / `AudioLabels.ko()` are its two texts |
-| `audioProvider` → `Audio` | `playBgm(asset)`, `stopBgm()`, `playSfx(asset)`. Read it once at the start so the app lifecycle is followed |
+| `audioProvider` → `Audio` | `playBgm(asset)`, `playBgmList(tracks, startAt:)`, `nextBgm()`, `stopBgm()`, `playSfx(asset)`, `currentBgm` (the track that plays, a `ValueListenable`). Read it once at the start so the app lifecycle is followed |
+| `BgmSource` | A music track: `BgmSource.asset('audio/a.mp3')` (shipped with the app) or `BgmSource.file('/abs/path.m4a')` (on the device, e.g. downloaded) |
 | `audioFadeProvider` | The fade between tracks (default 400 ms; `Duration.zero` = none) |
 | `AudioEngine` (`audioEngineProvider`) | The boundary over the player. `AudioplayersEngine` is the real one; `FakeAudioEngine` and `MemoryAudioSettingsStore` are in `package:skeleton_audio/testing.dart` |
 
@@ -17,6 +18,8 @@ Background music and sound effects for an app that picks `--packages audio` (a g
 - Music asked for while it is switched off or at volume 0 **never reaches the player**; it starts when the person switches it on. The same goes for effects (they are simply not played).
 - `playBgm` of the track that is playing does nothing; another track fades the old one out, starts the new one at 0 and fades it in. `stopBgm` fades out.
 - The app going to the background (`paused` / `hidden`) pauses the music and coming back resumes it. A short `inactive` (a call banner, the control center) does not.
+- `playBgmList(tracks)` plays the tracks **in the order given** (shuffling is the app's: pass the order you want): one track loops; with several, each plays once, the next starts when it ends and the first follows the last. `startAt` picks where to start; left out, the same list that plays already keeps its place. `nextBgm()` skips (nothing with fewer than two tracks). `currentBgm` changes when a track starts, so a screen can name it; it is null once nothing plays.
+- A track that cannot start (a file that is gone) or that breaks off is **skipped**; when every track of the list has failed it stops, and tries again only when asked again. An app that downloads its tracks passes the asset as the last track or plays it alone when a download fails.
 - A volume change reaches the track that plays at once.
 
 ## Wiring
@@ -53,7 +56,7 @@ Choice: **iOS `ambient`, Android game usage without taking the audio focus** (`a
 
 ## Not here
 
-The sound files; ducking for another app; playing while the app is in the background; streaming a URL; playing a sample when a slider is moved.
+The sound files and downloading them; shuffling and any playlist order; ducking for another app; playing while the app is in the background or on the lock screen (no media controls); streaming a URL (a device file or an asset only); playing a sample when a slider is moved.
 
 ## Tests
 

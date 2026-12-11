@@ -132,6 +132,171 @@ void main() {
     );
   });
 
+  group('a playlist', () {
+    const a = BgmSource.asset('audio/a.mp3');
+    const b = BgmSource.asset('audio/b.mp3');
+    const f = BgmSource.file('/data/f.m4a');
+
+    test('a file on the device plays like an asset', () async {
+      final rig = _Rig();
+
+      await rig.audio.playBgmList([f]);
+
+      expect(rig.engine.calls, ['startBgm file:/data/f.m4a 1.0']);
+    });
+
+    test(
+      'one track loops, several play once each, in the given order',
+      () async {
+        final rig = _Rig();
+
+        await rig.audio.playBgmList([a, b]);
+
+        expect(rig.engine.calls, ['startBgm audio/a.mp3 1.0 once']);
+      },
+    );
+
+    test(
+      'when a track ends the next one starts, and after the last the first',
+      () async {
+        final rig = _Rig();
+        await rig.audio.playBgmList([a, b]);
+
+        rig.engine.completeBgm();
+        await pumpEventQueue();
+        expect(rig.engine.calls.last, 'startBgm audio/b.mp3 1.0 once');
+
+        rig.engine.completeBgm();
+        await pumpEventQueue();
+        expect(rig.engine.calls.last, 'startBgm audio/a.mp3 1.0 once');
+      },
+    );
+
+    test(
+      'a single track that "ends" (a loop turning round) is not restarted',
+      () async {
+        final rig = _Rig();
+        await rig.audio.playBgmList([a]);
+
+        rig.engine.completeBgm();
+        await pumpEventQueue();
+
+        expect(rig.engine.calls, ['startBgm audio/a.mp3 1.0']);
+      },
+    );
+
+    test('nextBgm skips to the next track and wraps; with one track it does nothing', () async {
+      final rig = _Rig();
+      await rig.audio.playBgmList([a, b]);
+
+      await rig.audio.nextBgm();
+      expect(rig.engine.calls.last, 'startBgm audio/b.mp3 1.0 once');
+      await rig.audio.nextBgm();
+      expect(rig.engine.calls.last, 'startBgm audio/a.mp3 1.0 once');
+
+      final one = _Rig();
+      await one.audio.playBgmList([a]);
+      await one.audio.nextBgm();
+      expect(one.engine.calls, ['startBgm audio/a.mp3 1.0']);
+    });
+
+    test('startAt picks the first track', () async {
+      final rig = _Rig();
+
+      await rig.audio.playBgmList([a, b, f], startAt: 1);
+
+      expect(rig.engine.calls, ['startBgm audio/b.mp3 1.0 once']);
+    });
+
+    test(
+      'the same list again keeps the place, another start restarts it',
+      () async {
+        final rig = _Rig();
+        await rig.audio.playBgmList([a, b]);
+        await rig.audio.nextBgm();
+        rig.engine.calls.clear();
+
+        await rig.audio.playBgmList([a, b]);
+        expect(rig.engine.calls, isEmpty);
+
+        await rig.audio.playBgmList([a, b], startAt: 0);
+        expect(rig.engine.calls.last, 'startBgm audio/a.mp3 1.0 once');
+      },
+    );
+
+    test(
+      'currentBgm follows the track that plays and is null when it ends',
+      () async {
+        final rig = _Rig();
+        final seen = <BgmSource?>[];
+        rig.audio.currentBgm.addListener(
+          () => seen.add(rig.audio.currentBgm.value),
+        );
+
+        await rig.audio.playBgmList([a, b]);
+        await rig.audio.nextBgm();
+        await rig.audio.stopBgm();
+
+        expect(seen, [a, b, null]);
+      },
+    );
+
+    test('playBgm of one asset replaces a playlist', () async {
+      final rig = _Rig();
+      await rig.audio.playBgmList([a, b]);
+
+      await rig.audio.playBgm('audio/c.mp3');
+
+      expect(rig.engine.calls.last, 'startBgm audio/c.mp3 1.0');
+      expect(rig.audio.currentBgm.value, const BgmSource.asset('audio/c.mp3'));
+    });
+
+    test('a track that cannot start is skipped', () async {
+      final rig = _Rig();
+      rig.engine.failingSources.add(a);
+
+      await rig.audio.playBgmList([a, b]);
+
+      expect(rig.engine.calls, ['startBgm audio/b.mp3 1.0 once']);
+      expect(rig.audio.currentBgm.value, b);
+    });
+
+    test(
+      'when every track fails it stops trying, and a new ask tries again',
+      () async {
+        final rig = _Rig();
+        rig.engine.failingSources.addAll([a, b, f]);
+
+        await rig.audio.playBgmList([a, b, f]);
+        expect(rig.engine.startAttempts, 3);
+        expect(rig.audio.currentBgm.value, isNull);
+
+        rig.engine.failingSources.clear();
+        await rig.audio.playBgmList([a, b, f]);
+        expect(rig.engine.calls.last, 'startBgm audio/a.mp3 1.0 once');
+      },
+    );
+
+    test('a track that fails while playing is skipped; all failing does not loop forever', () async {
+      final rig = _Rig();
+      await rig.audio.playBgmList([a, b]);
+
+      rig.engine.failBgm();
+      await pumpEventQueue();
+      expect(rig.engine.calls.last, 'startBgm audio/b.mp3 1.0 once');
+
+      rig.engine.failBgm();
+      await pumpEventQueue();
+      expect(rig.engine.calls.last, 'stopBgm');
+      expect(rig.audio.currentBgm.value, isNull);
+      final attempts = rig.engine.startAttempts;
+
+      rig.engine.failBgm();
+      await pumpEventQueue();
+      expect(rig.engine.startAttempts, attempts);
+    });
+  });
+
   group('what goes wrong', () {
     test(
       'a start that failed is tried again by asking for the same track',

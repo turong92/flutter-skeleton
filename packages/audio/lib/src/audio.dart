@@ -1,9 +1,13 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'audio_engine.dart';
 import 'audio_settings.dart';
 import 'audio_settings_providers.dart';
+import 'bgm_source.dart';
 
 /// How long the music takes to fade out and in when the track changes.
 final audioFadeProvider = Provider<Duration>(
@@ -31,6 +35,7 @@ class Audio with WidgetsBindingObserver {
     final binding = WidgetsBinding.instance..addObserver(this);
     // the app may already be in the background when this is made
     _background = _inBackground(binding.lifecycleState);
+    _ended = _engine.bgmEnded.listen(_bgmEnded);
   }
 
   static bool _inBackground(AppLifecycleState? state) =>
@@ -40,23 +45,62 @@ class Audio with WidgetsBindingObserver {
   final Duration _fade;
   AudioSettings _settings;
 
-  String? _wanted; // what the app asked for
-  String? _loaded; // what the player holds
+  late final StreamSubscription<bool> _ended;
+  List<BgmSource> _list = const []; // what the app asked for
+  int _index = 0; // the track of [_list] that is wanted now
+  int _failures = 0; // tracks of [_list] that failed since the last ask or end
+  BgmSource? _loaded; // what the player holds
+  // [_loaded] as the app sees it: it keeps the track that just ended until the
+  // next one has started, so a screen that names it does not blink.
+  final _current = ValueNotifier<BgmSource?>(null);
+  bool _loadedLoop = true; // the player holds it on a loop
   bool _paused = false; // the player holds it paused
   double _volume = 0; // the volume the player is at
   bool _background = false;
   Future<void> _tail = Future.value();
 
-  /// Play [asset] as the background music, on a loop; the track that plays now
-  /// fades out first. The same track again does nothing.
-  Future<void> playBgm(String asset) {
-    _wanted = asset;
+  BgmSource? get _wanted => _list.isEmpty ? null : _list[_index];
+
+  /// The track the player holds now, for a screen that names it; null when
+  /// nothing plays (it is stopped, switched off, turned to 0 or has failed).
+  /// Kept while the app is paused in the background.
+  ValueListenable<BgmSource?> get currentBgm => _current;
+
+  /// Play the asset [asset] as the background music, on a loop; the track that
+  /// plays now fades out first. The same track again does nothing.
+  Future<void> playBgm(String asset) => playBgmList([BgmSource.asset(asset)]);
+
+  /// Play [tracks] in the given order (the app shuffles, not this): when one
+  /// ends the next starts, after the last the first again. One track loops.
+  /// Starts at [startAt]; when null, the same list that plays already goes on
+  /// where it is, any other starts at its first track. A track that fails to
+  /// start or breaks off is skipped; when every track of the list has failed
+  /// it stops trying until it is asked again. An empty list is [stopBgm].
+  Future<void> playBgmList(List<BgmSource> tracks, {int? startAt}) {
+    final same = listEquals(tracks, _list);
+    _list = List.unmodifiable(tracks);
+    _index = tracks.isEmpty
+        ? 0
+        : (startAt ?? (same ? _index : 0)).clamp(0, tracks.length - 1);
+    _failures = 0;
     return _reconcile();
   }
 
+  /// Skip to the next track of the list (the first after the last). Nothing
+  /// when the list has fewer than two tracks.
+  Future<void> nextBgm() => _reconcile(
+    before: () async {
+      if (_list.length < 2) return false;
+      _index = (_index + 1) % _list.length;
+      _failures = 0;
+      return true;
+    },
+  );
+
   /// End the music (it fades out).
   Future<void> stopBgm() {
-    _wanted = null;
+    _list = const [];
+    _index = 0;
     return _reconcile();
   }
 
@@ -91,17 +135,61 @@ class Audio with WidgetsBindingObserver {
 
   Future<void> _dispose() async {
     WidgetsBinding.instance.removeObserver(this);
+    await _ended.cancel();
     await _tail;
     await _engine.dispose();
+    _current.dispose();
+  }
+
+  /// The track the player holds ended or broke off. Only counts while it plays
+  /// (a stale event of a track that was replaced does not), and a looping
+  /// single track turning round is not an end.
+  Future<bool> _trackEnded(bool failed) async {
+    if (_loaded == null || _paused || _background || _list.isEmpty) {
+      return false;
+    }
+    if (!failed) {
+      if (_loadedLoop) return false;
+      _failures = 0;
+      _index = (_index + 1) % _list.length;
+    } else if (!_skipFailed()) {
+      // every track failed: no use going round again
+      _loaded = null;
+      _current.value = null;
+      await _engine.stopBgm();
+      return false;
+    }
+    _loaded = null; // it is over: nothing to fade out
+    return true;
+  }
+
+  void _bgmEnded(bool failed) => _reconcile(before: () => _trackEnded(failed));
+
+  /// Count the track that failed and move to the next. False when this was the
+  /// last of the list to fail: the caller gives up.
+  bool _skipFailed() {
+    if (++_failures >= _list.length) {
+      _index = 0; // asked again later, it starts from the first
+      return false;
+    }
+    _index = (_index + 1) % _list.length;
+    return true;
   }
 
   // One change at a time, each looking at what is wanted when its turn comes.
-  // A failure is written to the log and not thrown: a caller that does not
-  // await must not get an uncaught error, and the next call tries again.
-  Future<void> _reconcile() {
-    final run = _tail.then((_) => _apply()).catchError((Object e) {
-      debugPrint('skeleton_audio: the music could not be changed: $e');
-    });
+  // [before] runs in its turn, first, and says (false) that there is nothing
+  // to do after all. A failure is written to the log and not thrown: a caller
+  // that does not await must not get an uncaught error, and the next call
+  // tries again.
+  Future<void> _reconcile({Future<bool> Function()? before}) {
+    final run = _tail
+        .then((_) async {
+          if (before != null && !await before()) return;
+          await _apply();
+        })
+        .catchError((Object e) {
+          debugPrint('skeleton_audio: the music could not be changed: $e');
+        });
     _tail = run;
     return run;
   }
@@ -118,6 +206,7 @@ class Audio with WidgetsBindingObserver {
         if (!await _ramp(0)) return _apply();
       }
       _loaded = null;
+      _current.value = null;
       _paused = false;
       await _engine.stopBgm();
       return;
@@ -129,7 +218,8 @@ class Audio with WidgetsBindingObserver {
       }
       return;
     }
-    if (_loaded == want) {
+    final loop = _list.length == 1;
+    if (_loaded == want && _loadedLoop == loop) {
       if (_paused) {
         _paused = false;
         await _engine.resumeBgm();
@@ -144,15 +234,20 @@ class Audio with WidgetsBindingObserver {
     // again by the next call for the same track.
     _loaded = null;
     _paused = false;
-    if (_fade == Duration.zero) {
-      _volume = settings.bgmVolume;
-      await _engine.startBgm(want, _volume);
-      _loaded = want;
-    } else {
-      _volume = 0;
-      await _engine.startBgm(want, 0);
-      _loaded = want;
-      if (!await _ramp(settings.bgmVolume)) return _apply();
+    _volume = _fade == Duration.zero ? settings.bgmVolume : 0;
+    try {
+      await _engine.startBgm(want, _volume, loop: loop);
+    } on Object {
+      // the next track of the list, unless every one of them has failed
+      if (_skipFailed()) return _apply();
+      _current.value = null;
+      rethrow;
+    }
+    _loaded = want;
+    _current.value = want;
+    _loadedLoop = loop;
+    if (_fade != Duration.zero && !await _ramp(settings.bgmVolume)) {
+      return _apply();
     }
   }
 

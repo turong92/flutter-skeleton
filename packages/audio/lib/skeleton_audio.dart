@@ -9,3 +9,4 @@ export 'src/audio_settings.dart';
 export 'src/audio_settings_providers.dart';
 export 'src/audio_settings_section.dart';
 export 'src/audio_settings_store.dart';
+export 'src/bgm_source.dart';

@@ -1,12 +1,22 @@
+import 'dart:async';
+
 import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-/// The boundary over the sound player, so tests run without a platform. The
-/// files are Flutter assets, named as in `pubspec.yaml` without the `assets/`
-/// folder `audioplayers` adds (`audio/theme.mp3` = `assets/audio/theme.mp3`).
+import 'bgm_source.dart';
+
+/// The boundary over the sound player, so tests run without a platform. Sound
+/// effects are Flutter assets, named as in `pubspec.yaml` without the
+/// `assets/` folder `audioplayers` adds (`audio/tap.wav` =
+/// `assets/audio/tap.wav`); the music is a [BgmSource].
 abstract class AudioEngine {
-  /// Play [asset] on a loop at [volume], replacing the music that plays.
-  Future<void> startBgm(String asset, double volume);
+  /// Play [source] at [volume], replacing the music that plays: on a loop when
+  /// [loop], else once (then [bgmEnded] says so).
+  Future<void> startBgm(BgmSource source, double volume, {bool loop = true});
+
+  /// The music that plays reached its end (`false`; a looping track too, each
+  /// time it turns round) or broke off with an error (`true`).
+  Stream<bool> get bgmEnded;
   Future<void> setBgmVolume(double volume);
   Future<void> pauseBgm();
   Future<void> resumeBgm();
@@ -34,14 +44,22 @@ final ambientAudioContext = AudioContext(
   ),
 );
 
-/// [AudioEngine] over `audioplayers`: one looping player for the music, and
+/// [AudioEngine] over `audioplayers`: one player for the music, and
 /// up to four players per effect file, used in turn.
 class AudioplayersEngine implements AudioEngine {
   AudioplayersEngine({AudioContext? context})
-    : _context = context ?? ambientAudioContext;
+    : _context = context ?? ambientAudioContext {
+    _subscriptions = [
+      _bgm.onPlayerComplete.listen((_) => _ended.add(false)),
+      // a failure of the platform comes down the event stream as an error
+      _bgm.eventStream.listen(null, onError: (Object _) => _ended.add(true)),
+    ];
+  }
 
   final AudioContext _context;
   final _bgm = AudioPlayer();
+  final _ended = StreamController<bool>.broadcast();
+  late final List<StreamSubscription<void>> _subscriptions;
   final _sfx = <String, List<AudioPlayer>>{};
   static const _maxSfxAtOnce = 4;
   Future<void>? _ready;
@@ -57,13 +75,23 @@ class AudioplayersEngine implements AudioEngine {
   Future<void> _setUp() async {
     await AudioPlayer.global.setAudioContext(_context);
     await _bgm.setAudioContext(_context);
-    await _bgm.setReleaseMode(ReleaseMode.loop);
   }
 
   @override
-  Future<void> startBgm(String asset, double volume) async {
+  Stream<bool> get bgmEnded => _ended.stream;
+
+  @override
+  Future<void> startBgm(
+    BgmSource source,
+    double volume, {
+    bool loop = true,
+  }) async {
     await _ensureReady();
-    await _bgm.play(AssetSource(asset), volume: volume);
+    await _bgm.setReleaseMode(loop ? ReleaseMode.loop : ReleaseMode.stop);
+    await _bgm.play(
+      source.isFile ? DeviceFileSource(source.path) : AssetSource(source.path),
+      volume: volume,
+    );
   }
 
   @override
@@ -98,6 +126,10 @@ class AudioplayersEngine implements AudioEngine {
 
   @override
   Future<void> dispose() async {
+    for (final subscription in _subscriptions) {
+      await subscription.cancel();
+    }
+    await _ended.close();
     final all = [_bgm, for (final players in _sfx.values) ...players];
     _sfx.clear();
     for (final player in all) {

@@ -2,9 +2,12 @@
 /// (`package:skeleton_audio/testing.dart`).
 library;
 
+import 'dart:async';
+
 import 'src/audio_engine.dart';
 import 'src/audio_settings.dart';
 import 'src/audio_settings_store.dart';
+import 'src/bgm_source.dart';
 
 /// A store that keeps the settings in memory; [saved] is the last one written.
 class MemoryAudioSettingsStore implements AudioSettingsStore {
@@ -20,21 +23,44 @@ class MemoryAudioSettingsStore implements AudioSettingsStore {
 }
 
 /// An engine that plays nothing and writes down what it was asked, one line
-/// each: `startBgm <asset> <volume>`, `setBgmVolume <v>`, `pauseBgm`,
-/// `resumeBgm`, `stopBgm`, `sfx <asset> <volume>`.
+/// each: `startBgm <source> <volume>` (a device file shows as `file:<path>`,
+/// a track that plays once has ` once` after it), `setBgmVolume <v>`,
+/// `pauseBgm`, `resumeBgm`, `stopBgm`, `sfx <asset> <volume>`.
 class FakeAudioEngine implements AudioEngine {
   final calls = <String>[];
 
   /// The next `startBgm` throws (and is not written down).
   bool failNextStart = false;
 
+  /// Every `startBgm` of one of these throws (and is not written down).
+  final failingSources = <BgmSource>{};
+
+  /// How many times `startBgm` was called, the ones that threw too.
+  int startAttempts = 0;
+
+  final _ended = StreamController<bool>.broadcast();
+
+  /// The music that plays reached its end.
+  void completeBgm() => _ended.add(false);
+
+  /// The music that plays broke off with an error.
+  void failBgm() => _ended.add(true);
+
   @override
-  Future<void> startBgm(String asset, double volume) async {
-    if (failNextStart) {
+  Stream<bool> get bgmEnded => _ended.stream;
+
+  @override
+  Future<void> startBgm(
+    BgmSource source,
+    double volume, {
+    bool loop = true,
+  }) async {
+    startAttempts++;
+    if (failNextStart || failingSources.contains(source)) {
       failNextStart = false;
       throw StateError('the player could not start');
     }
-    calls.add('startBgm $asset $volume');
+    calls.add('startBgm $source $volume${loop ? '' : ' once'}');
   }
 
   @override
@@ -55,5 +81,5 @@ class FakeAudioEngine implements AudioEngine {
       calls.add('sfx $asset $volume');
 
   @override
-  Future<void> dispose() async {}
+  Future<void> dispose() => _ended.close();
 }

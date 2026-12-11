@@ -7,11 +7,18 @@ import 'audio_settings_providers.dart';
 
 /// A switch and a volume slider for the background music and for the sound
 /// effects, to put in a settings screen. The slider of a sound that is switched
-/// off is disabled.
+/// off is disabled. An app that has no sound effects passes `showSfx: false`.
 class AudioSettingsSection extends ConsumerWidget {
-  const AudioSettingsSection({super.key, this.labels = const AudioLabels()});
+  const AudioSettingsSection({
+    super.key,
+    this.labels = const AudioLabels(),
+    this.showSfx = true,
+  });
 
   final AudioLabels labels;
+
+  /// False leaves the sound effects' switch and slider out.
+  final bool showSfx;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -27,14 +34,16 @@ class AudioSettingsSection extends ConsumerWidget {
           onEnabled: controller.setBgmEnabled,
           onVolume: controller.setBgmVolume,
         ),
-        const SizedBox(height: SkeletonSpace.sm),
-        _Row(
-          label: labels.sfx,
-          enabled: settings.sfxEnabled,
-          volume: settings.sfxVolume,
-          onEnabled: controller.setSfxEnabled,
-          onVolume: controller.setSfxVolume,
-        ),
+        if (showSfx) ...[
+          const SizedBox(height: SkeletonSpace.sm),
+          _Row(
+            label: labels.sfx,
+            enabled: settings.sfxEnabled,
+            volume: settings.sfxVolume,
+            onEnabled: controller.setSfxEnabled,
+            onVolume: controller.setSfxVolume,
+          ),
+        ],
       ],
     );
   }

@@ -7,7 +7,7 @@ Background music and sound effects for an app that picks `--packages audio` (a g
 | `AudioSettings` | `bgmEnabled`, `bgmVolume`, `sfxEnabled`, `sfxVolume`. Default: both on, full volume |
 | `audioSettingsProvider` · `AudioSettingsController` | The settings now. `setBgmEnabled` · `setBgmVolume` · `setSfxEnabled` · `setSfxVolume` show the change at once and write it to the store (a volume is clamped to 0..1) |
 | `AudioSettingsStore` · `SharedPreferencesAudioSettingsStore` | Where it is kept. `loadSavedAudioSettings(store)` reads it; `savedAudioSettingsProvider` hands it to the app before the first frame |
-| `AudioSettingsSection(labels:)` | A switch and a slider for the music and for the effects. A slider is disabled while its sound is off. `AudioLabels` / `AudioLabels.ko()` are its two texts |
+| `AudioSettingsSection(labels:, showSfx:)` | A switch and a slider for the music and for the effects (`showSfx: false` leaves the effects out). A slider is disabled while its sound is off. `AudioLabels` / `AudioLabels.ko()` are its two texts |
 | `audioProvider` → `Audio` | `playBgm(asset)`, `playBgmList(tracks, startAt:)`, `nextBgm()`, `stopBgm()`, `playSfx(asset)`, `currentBgm` (the track that plays, a `ValueListenable`). Read it once at the start so the app lifecycle is followed |
 | `BgmSource` | A music track: `BgmSource.asset('audio/a.mp3')` (shipped with the app) or `BgmSource.file('/abs/path.m4a')` (on the device, e.g. downloaded) |
 | `audioFadeProvider` | The fade between tracks (default 400 ms; `Duration.zero` = none) |

@@ -11,6 +11,7 @@ void main() {
     WidgetTester tester, {
     AudioSettings settings = const AudioSettings(),
     AudioLabels labels = const AudioLabels(),
+    bool showSfx = true,
   }) async {
     store = MemoryAudioSettingsStore();
     final container = ProviderContainer(
@@ -24,7 +25,9 @@ void main() {
       UncontrolledProviderScope(
         container: container,
         child: MaterialApp(
-          home: Scaffold(body: AudioSettingsSection(labels: labels)),
+          home: Scaffold(
+            body: AudioSettingsSection(labels: labels, showSfx: showSfx),
+          ),
         ),
       ),
     );
@@ -85,5 +88,16 @@ void main() {
 
     expect(find.text('배경음'), findsOneWidget);
     expect(find.text('효과음'), findsOneWidget);
+  });
+
+  testWidgets('an app without sound effects can leave their row out', (
+    tester,
+  ) async {
+    await pumpSection(tester, showSfx: false);
+
+    expect(find.text('Background music'), findsOneWidget);
+    expect(find.text('Sound effects'), findsNothing);
+    expect(find.byType(Switch), findsOneWidget);
+    expect(find.byType(Slider), findsOneWidget);
   });
 }

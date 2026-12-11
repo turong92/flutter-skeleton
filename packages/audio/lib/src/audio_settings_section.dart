@@ -29,6 +29,7 @@ class AudioSettingsSection extends ConsumerWidget {
       children: [
         _Row(
           label: labels.bgm,
+          volumeLabel: labels.volume,
           enabled: settings.bgmEnabled,
           volume: settings.bgmVolume,
           onEnabled: controller.setBgmEnabled,
@@ -38,6 +39,7 @@ class AudioSettingsSection extends ConsumerWidget {
           const SizedBox(height: SkeletonSpace.sm),
           _Row(
             label: labels.sfx,
+            volumeLabel: labels.volume,
             enabled: settings.sfxEnabled,
             volume: settings.sfxVolume,
             onEnabled: controller.setSfxEnabled,
@@ -52,6 +54,7 @@ class AudioSettingsSection extends ConsumerWidget {
 class _Row extends StatelessWidget {
   const _Row({
     required this.label,
+    required this.volumeLabel,
     required this.enabled,
     required this.volume,
     required this.onEnabled,
@@ -59,6 +62,7 @@ class _Row extends StatelessWidget {
   });
 
   final String label;
+  final String volumeLabel;
   final bool enabled;
   final double volume;
   final ValueChanged<bool> onEnabled;
@@ -74,14 +78,21 @@ class _Row extends StatelessWidget {
           value: enabled,
           onChanged: onEnabled,
         ),
-        Semantics(
-          label: label,
-          child: Slider(
-            value: volume,
-            semanticFormatterCallback: (v) => '${(v * 100).round()}%',
-            onChanged: enabled ? (v) => onVolume(v, save: false) : null,
-            onChangeEnd: enabled ? (v) => onVolume(v) : null,
-          ),
+        Row(
+          children: [
+            Text(volumeLabel),
+            Expanded(
+              child: Semantics(
+                label: label,
+                child: Slider(
+                  value: volume,
+                  semanticFormatterCallback: (v) => '${(v * 100).round()}%',
+                  onChanged: enabled ? (v) => onVolume(v, save: false) : null,
+                  onChangeEnd: enabled ? (v) => onVolume(v) : null,
+                ),
+              ),
+            ),
+          ],
         ),
       ],
     );

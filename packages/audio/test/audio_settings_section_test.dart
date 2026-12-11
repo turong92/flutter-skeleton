@@ -90,6 +90,14 @@ void main() {
     expect(find.text('효과음'), findsOneWidget);
   });
 
+  testWidgets('each slider is named by the volume label', (tester) async {
+    await pumpSection(tester);
+    expect(find.text('Volume'), findsNWidgets(2));
+
+    await pumpSection(tester, labels: const AudioLabels.ko());
+    expect(find.text('음량'), findsNWidgets(2));
+  });
+
   testWidgets('an app without sound effects can leave their row out', (
     tester,
   ) async {

@@ -25,14 +25,15 @@ class MemoryAudioSettingsStore implements AudioSettingsStore {
 /// An engine that plays nothing and writes down what it was asked, one line
 /// each: `startBgm <source> <volume>` (a device file shows as `file:<path>`,
 /// a track that plays once has ` once` after it), `setBgmVolume <v>`,
-/// `pauseBgm`, `resumeBgm`, `stopBgm`, `sfx <asset> <volume>`.
+/// `setBgmLoop <bool>`, `pauseBgm`, `resumeBgm`, `stopBgm`, `sfx <asset> <volume>`.
 class FakeAudioEngine implements AudioEngine {
   final calls = <String>[];
 
   /// The next `startBgm` throws (and is not written down).
   bool failNextStart = false;
 
-  /// Every `startBgm` of one of these throws (and is not written down).
+  /// Every `startBgm` of one of these throws (and is not written down), and
+  /// `bgmEnded` says `true` too, as the real player does.
   final failingSources = <BgmSource>{};
 
   /// How many times `startBgm` was called, the ones that threw too.
@@ -58,10 +59,15 @@ class FakeAudioEngine implements AudioEngine {
     startAttempts++;
     if (failNextStart || failingSources.contains(source)) {
       failNextStart = false;
+      // as audioplayers does: the failure is an error event too
+      failBgm();
       throw StateError('the player could not start');
     }
     calls.add('startBgm $source $volume${loop ? '' : ' once'}');
   }
+
+  @override
+  Future<void> setBgmLoop(bool loop) async => calls.add('setBgmLoop $loop');
 
   @override
   Future<void> setBgmVolume(double volume) async =>

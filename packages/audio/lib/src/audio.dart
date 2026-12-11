@@ -48,6 +48,8 @@ class Audio with WidgetsBindingObserver {
   late final StreamSubscription<bool> _ended;
   List<BgmSource> _list = const []; // what the app asked for
   int _index = 0; // the track of [_list] that is wanted now
+  int _gen = 0; // counts the starts: an end event of an older track is stale
+  bool _starting = false; // a start is in flight: it reports its own failure
   int _failures = 0; // tracks of [_list] that failed since the last ask or end
   BgmSource? _loaded; // what the player holds
   // [_loaded] as the app sees it: it keeps the track that just ended until the
@@ -77,13 +79,19 @@ class Audio with WidgetsBindingObserver {
   /// start or breaks off is skipped; when every track of the list has failed
   /// it stops trying until it is asked again. An empty list is [stopBgm].
   Future<void> playBgmList(List<BgmSource> tracks, {int? startAt}) {
-    final same = listEquals(tracks, _list);
-    _list = List.unmodifiable(tracks);
-    _index = tracks.isEmpty
-        ? 0
-        : (startAt ?? (same ? _index : 0)).clamp(0, tracks.length - 1);
-    _failures = 0;
-    return _reconcile();
+    final asked = List<BgmSource>.unmodifiable(tracks);
+    // the list changes in its turn of the queue, never under a change that runs
+    return _reconcile(
+      before: () async {
+        final same = listEquals(asked, _list);
+        _list = asked;
+        _index = asked.isEmpty
+            ? 0
+            : (startAt ?? (same ? _index : 0)).clamp(0, asked.length - 1);
+        _failures = 0;
+        return true;
+      },
+    );
   }
 
   /// Skip to the next track of the list (the first after the last). Nothing
@@ -98,11 +106,13 @@ class Audio with WidgetsBindingObserver {
   );
 
   /// End the music (it fades out).
-  Future<void> stopBgm() {
-    _list = const [];
-    _index = 0;
-    return _reconcile();
-  }
+  Future<void> stopBgm() => _reconcile(
+    before: () async {
+      _list = const [];
+      _index = 0;
+      return true;
+    },
+  );
 
   /// Play a short sound; calls overlap. Nothing when effects are off or at 0,
   /// or while the app is in the background. Never throws.
@@ -144,8 +154,12 @@ class Audio with WidgetsBindingObserver {
   /// The track the player holds ended or broke off. Only counts while it plays
   /// (a stale event of a track that was replaced does not), and a looping
   /// single track turning round is not an end.
-  Future<bool> _trackEnded(bool failed) async {
-    if (_loaded == null || _paused || _background || _list.isEmpty) {
+  Future<bool> _trackEnded(bool failed, int gen) async {
+    if (gen != _gen ||
+        _loaded == null ||
+        _paused ||
+        _background ||
+        _list.isEmpty) {
       return false;
     }
     if (!failed) {
@@ -163,7 +177,13 @@ class Audio with WidgetsBindingObserver {
     return true;
   }
 
-  void _bgmEnded(bool failed) => _reconcile(before: () => _trackEnded(failed));
+  void _bgmEnded(bool failed) {
+    // A start that fails says so by throwing; the error event of the player
+    // that comes with it is the same failure.
+    if (_starting) return;
+    final gen = _gen; // the track that ended is the one of this count
+    _reconcile(before: () => _trackEnded(failed, gen));
+  }
 
   /// Count the track that failed and move to the next. False when this was the
   /// last of the list to fail: the caller gives up.
@@ -219,7 +239,11 @@ class Audio with WidgetsBindingObserver {
       return;
     }
     final loop = _list.length == 1;
-    if (_loaded == want && _loadedLoop == loop) {
+    if (_loaded == want) {
+      if (_loadedLoop != loop) {
+        await _engine.setBgmLoop(loop);
+        _loadedLoop = loop;
+      }
       if (_paused) {
         _paused = false;
         await _engine.resumeBgm();
@@ -235,6 +259,8 @@ class Audio with WidgetsBindingObserver {
     _loaded = null;
     _paused = false;
     _volume = _fade == Duration.zero ? settings.bgmVolume : 0;
+    _gen++;
+    _starting = true;
     try {
       await _engine.startBgm(want, _volume, loop: loop);
     } on Object {
@@ -242,6 +268,8 @@ class Audio with WidgetsBindingObserver {
       if (_skipFailed()) return _apply();
       _current.value = null;
       rethrow;
+    } finally {
+      _starting = false;
     }
     _loaded = want;
     _current.value = want;

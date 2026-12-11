@@ -384,7 +384,7 @@
     {
       "id": "audio",
       "kind": "package",
-      "summary": "Background music and sound effects for an app such as a game or a serial: each is switched on or off and has a volume from 0 to 1, kept on the device across restarts; a settings section (switch and slider for each, with Korean labels); music that loops, changes track with a short fade, pauses when the app goes to the background and goes on when it returns; effects that overlap. Nothing reaches the player while a sound is off or at volume 0. The player (audioplayers) sits behind a boundary with a test fake. iOS plays as ambient: it follows the silent switch and mixes with other apps' music. The sound files are the app's; the starter picks only the settings section and plays nothing.",
+      "summary": "Background music and sound effects for an app such as a game or a serial: each is switched on or off and has a volume from 0 to 1, kept on the device across restarts; a settings section (switch and slider for each, with Korean labels; an app without effects leaves their row out with showSfx: false); music that is an asset or a file on the device (a downloaded track) and either loops one track or plays a playlist in the order given (the next track starts when one ends, skip to the next, a track that fails is skipped, the app can read which track plays to show its name), changes track with a short fade, pauses when the app goes to the background and goes on when it returns; effects that overlap. Nothing reaches the player while a sound is off or at volume 0. The player (audioplayers) sits behind a boundary with a test fake. iOS plays as ambient: it follows the silent switch and mixes with other apps' music. The sound files are the app's; the starter picks only the settings section and plays nothing.",
       "package": "skeleton_audio",
       "path": "packages/audio",
       "stampFlag": { "flag": "--packages audio", "included": "flag" },
@@ -396,11 +396,12 @@
         "The sound files: the app adds them as assets",
         "Ducking or stopping the music when another app plays: the music mixes with it (README says why and how to change it)",
         "Playing in the background (a music player): the music pauses with the app",
-        "Voice, recording, streaming from a URL, or positional sound"
+        "Shuffling or editing a playlist: the app passes the order it wants",
+        "Voice, recording, streaming from a URL, lock-screen controls, or positional sound"
       ],
       "keywords": {
-        "ko": ["소리", "배경음", "효과음", "사운드", "볼륨", "음소거", "소리 설정", "게임 음악"],
-        "en": ["audio", "sound", "bgm", "background music", "sound effects", "sfx", "volume", "mute", "audioplayers"]
+        "ko": ["소리", "배경음", "재생 목록", "플레이리스트", "효과음", "사운드", "볼륨", "음소거", "소리 설정", "게임 음악"],
+        "en": ["audio", "sound", "bgm", "background music", "playlist", "device file", "sound effects", "sfx", "volume", "mute", "audioplayers"]
       }
     },
     {

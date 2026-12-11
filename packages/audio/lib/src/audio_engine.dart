@@ -18,6 +18,9 @@ abstract class AudioEngine {
   /// time it turns round) or broke off with an error (`true`).
   Stream<bool> get bgmEnded;
   Future<void> setBgmVolume(double volume);
+
+  /// Loop the music that plays, or let it end (see [startBgm]) — no restart.
+  Future<void> setBgmLoop(bool loop);
   Future<void> pauseBgm();
   Future<void> resumeBgm();
   Future<void> stopBgm();
@@ -96,6 +99,10 @@ class AudioplayersEngine implements AudioEngine {
 
   @override
   Future<void> setBgmVolume(double volume) => _bgm.setVolume(volume);
+
+  @override
+  Future<void> setBgmLoop(bool loop) =>
+      _bgm.setReleaseMode(loop ? ReleaseMode.loop : ReleaseMode.stop);
 
   @override
   Future<void> pauseBgm() => _bgm.pause();

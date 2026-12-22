@@ -1,29 +1,29 @@
 import 'package:flutter/material.dart';
 
 /// A checkbox with the document's title, "required" or "optional", and a
-/// button that opens the document. Shared by the sign-up list and the
-/// re-consent screen.
+/// button that opens the document (none for a line without a document). Shared
+/// by the sign-up list and the re-consent screen.
 class ConsentTile extends StatelessWidget {
   const ConsentTile({
     super.key,
     required this.checkKey,
-    required this.viewKey,
     required this.title,
     required this.tag,
-    required this.viewLabel,
     required this.checked,
     required this.onChanged,
-    required this.onView,
+    this.viewKey,
+    this.viewLabel = '',
+    this.onView,
   });
 
   final Key checkKey;
-  final Key viewKey;
+  final Key? viewKey;
   final String title;
   final String tag;
   final String viewLabel;
   final bool checked;
   final ValueChanged<bool> onChanged;
-  final VoidCallback onView;
+  final VoidCallback? onView;
 
   @override
   Widget build(BuildContext context) {
@@ -49,7 +49,12 @@ class ConsentTile extends StatelessWidget {
             ),
           ),
         ),
-        OutlinedButton(key: viewKey, onPressed: onView, child: Text(viewLabel)),
+        if (onView != null)
+          OutlinedButton(
+            key: viewKey,
+            onPressed: onView,
+            child: Text(viewLabel),
+          ),
       ],
     );
   }

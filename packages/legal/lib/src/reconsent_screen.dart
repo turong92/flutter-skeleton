@@ -20,11 +20,14 @@ class ReconsentScreen extends ConsumerStatefulWidget {
     this.locale,
     this.labels = const LegalLabels(),
     this.onLeave,
+    this.requiredChecks = const [],
   });
 
   static Key checkKey(String type) =>
       Key('skeleton_legal.reconsent.check.$type');
   static Key viewKey(String type) => Key('skeleton_legal.reconsent.view.$type');
+  static Key extraCheckKey(int index) =>
+      Key('skeleton_legal.reconsent.extra.$index');
   static const agreeKey = Key('skeleton_legal.reconsent.agree');
   static const leaveKey = Key('skeleton_legal.reconsent.leave');
 
@@ -35,6 +38,13 @@ class ReconsentScreen extends ConsumerStatefulWidget {
   /// not know the session, so the app passes it; without it there is no button.
   final VoidCallback? onLeave;
 
+  /// The extra lines of `SignUpConsents.requiredChecks`, for a first agreement
+  /// made here (a social sign-in has no sign-up form): shown only when every
+  /// missing document was never agreed to (`NOT_AGREED`), so a new version does
+  /// not ask them again. They only hold back the button: nothing of them is
+  /// sent or recorded.
+  final List<String> requiredChecks;
+
   @override
   ConsumerState<ReconsentScreen> createState() => _ReconsentScreenState();
 }
@@ -42,6 +52,9 @@ class ReconsentScreen extends ConsumerStatefulWidget {
 class _ReconsentScreenState extends ConsumerState<ReconsentScreen> {
   /// `type/version`: a document with a newer version starts unchecked.
   final _checked = <String>{};
+
+  /// Indexes of the ticked [ReconsentScreen.requiredChecks].
+  final _extra = <int>{};
   var _busy = false;
   var _failed = false;
 
@@ -96,7 +109,13 @@ class _ReconsentScreenState extends ConsumerState<ReconsentScreen> {
         if (m.version != null) m,
     ];
     _checked.retainAll(items.map(_id));
-    final all = items.every((m) => _checked.contains(_id(m)));
+    final checks =
+        items.isNotEmpty && items.every((m) => m.reason == 'NOT_AGREED')
+        ? widget.requiredChecks
+        : const <String>[];
+    final all =
+        items.every((m) => _checked.contains(_id(m))) &&
+        Iterable<int>.generate(checks.length).every(_extra.contains);
     return Scaffold(
       appBar: AppBar(title: Text(labels.reconsentTitle)),
       body: ListView(
@@ -129,6 +148,16 @@ class _ReconsentScreenState extends ConsumerState<ReconsentScreen> {
                   ),
                 ),
               ),
+            ),
+          for (final (i, text) in checks.indexed)
+            ConsentTile(
+              checkKey: ReconsentScreen.extraCheckKey(i),
+              title: text,
+              tag: labels.required,
+              checked: _extra.contains(i),
+              onChanged: (on) => setState(() {
+                on ? _extra.add(i) : _extra.remove(i);
+              }),
             ),
           if (_failed) ...[
             const SizedBox(height: 12),

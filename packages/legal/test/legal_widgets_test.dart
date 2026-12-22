@@ -276,6 +276,31 @@ void main() {
       expect(find.byType(OutlinedButton), findsNWidgets(3));
       expect(find.byType(TextButton), findsNothing);
     });
+
+    testWidgets(
+      'an extra required line holds back complete and is not a claim',
+      (tester) async {
+        final values = <SignUpConsentsValue>[];
+        await pump(
+          tester,
+          FakeLegal(),
+          SignUpConsents(
+            onChanged: values.add,
+            requiredChecks: const ['I am 14 or older'],
+          ),
+        );
+        await tester.tap(find.byKey(SignUpConsents.checkKey('terms')));
+        await tester.tap(find.byKey(SignUpConsents.checkKey('privacy')));
+        await tester.pump();
+        expect(values.last.complete, isFalse);
+
+        await tester.tap(find.text('I am 14 or older'));
+        await tester.pump();
+
+        expect(values.last.complete, isTrue);
+        expect(values.last.claims.map((c) => c.type), ['terms', 'privacy']);
+      },
+    );
   });
 
   group('ReconsentScreen', () {
@@ -288,6 +313,7 @@ void main() {
       WidgetTester tester, {
       List<Map<String, Object?>> needs = missing,
       VoidCallback? onLeave,
+      List<String> requiredChecks = const [],
     }) async {
       final legal = FakeLegal();
       final container = ProviderContainer(
@@ -301,7 +327,11 @@ void main() {
         UncontrolledProviderScope(
           container: container,
           child: MaterialApp(
-            home: ReconsentScreen(locale: 'en', onLeave: onLeave),
+            home: ReconsentScreen(
+              locale: 'en',
+              onLeave: onLeave,
+              requiredChecks: requiredChecks,
+            ),
           ),
         ),
       );
@@ -364,6 +394,45 @@ void main() {
         );
       },
     );
+
+    testWidgets(
+      'a first agreement waits for the extra required line, sent to no one',
+      (tester) async {
+        final (_, legal) = await open(
+          tester,
+          needs: const [
+            {'type': 'terms', 'version': '2', 'reason': 'NOT_AGREED'},
+          ],
+          requiredChecks: const ['I am 14 or older'],
+        );
+        legal.onAgree = (_) => status(const []);
+        FilledButton agree() =>
+            tester.widget(find.byKey(ReconsentScreen.agreeKey));
+        await tester.tap(find.byKey(ReconsentScreen.checkKey('terms')));
+        await tester.pump();
+        expect(agree().onPressed, isNull);
+
+        await tester.tap(find.byKey(ReconsentScreen.extraCheckKey(0)));
+        await tester.pump();
+        await tester.tap(find.byKey(ReconsentScreen.agreeKey));
+        await tester.pumpAndSettle();
+
+        expect(legal.adapter.requests.last.data, {
+          'consents': [
+            {'type': 'terms', 'version': '2', 'locale': 'en'},
+          ],
+          'source': 're-consent',
+        });
+      },
+    );
+
+    testWidgets('a new version does not ask the extra line again', (
+      tester,
+    ) async {
+      await open(tester, requiredChecks: const ['I am 14 or older']);
+
+      expect(find.text('I am 14 or older'), findsNothing);
+    });
 
     testWidgets('the sign-out button calls onLeave', (tester) async {
       var left = 0;

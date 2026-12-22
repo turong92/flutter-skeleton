@@ -14,7 +14,8 @@ class SignUpConsentsValue {
   /// The checked documents, with the version and language the user saw.
   final List<ConsentClaim> claims;
 
-  /// Every document that is required at sign-up is checked.
+  /// Every document that is required at sign-up is checked, and every extra
+  /// line ([SignUpConsents.requiredChecks]).
   final bool complete;
 
   /// For the sign-up request's `consents` field.
@@ -56,10 +57,13 @@ class SignUpConsents extends ConsumerStatefulWidget {
     required this.onChanged,
     this.locale,
     this.labels = const LegalLabels(),
+    this.requiredChecks = const [],
   });
 
   static Key checkKey(String type) => Key('skeleton_legal.sign_up.check.$type');
   static Key viewKey(String type) => Key('skeleton_legal.sign_up.view.$type');
+  static Key extraCheckKey(int index) =>
+      Key('skeleton_legal.sign_up.extra.$index');
 
   /// Called after a frame in which the value changed, also for the first one.
   final ValueChanged<SignUpConsentsValue> onChanged;
@@ -68,6 +72,11 @@ class SignUpConsents extends ConsumerStatefulWidget {
   final String? locale;
   final LegalLabels labels;
 
+  /// Extra lines that have to be ticked, without a document (for example "I am
+  /// 14 or older"), in the app's language. They only hold back `complete`:
+  /// nothing of them is sent or recorded.
+  final List<String> requiredChecks;
+
   @override
   ConsumerState<SignUpConsents> createState() => _SignUpConsentsState();
 }
@@ -75,6 +84,9 @@ class SignUpConsents extends ConsumerStatefulWidget {
 class _SignUpConsentsState extends ConsumerState<SignUpConsents> {
   /// `type/version` of the checked documents: a new version starts unchecked.
   final _checked = <String>{};
+
+  /// Indexes of the ticked [SignUpConsents.requiredChecks].
+  final _extra = <int>{};
   SignUpConsentsValue? _sent;
 
   static String _id(LegalDocumentSummary d) => '${d.type}/${d.version}';
@@ -100,9 +112,12 @@ class _SignUpConsentsState extends ConsumerState<SignUpConsents> {
           if (_checked.contains(_id(d)))
             ConsentClaim(type: d.type, version: d.version, locale: d.locale),
       ],
-      complete: shown
-          .where((d) => d.requiredAtSignUp)
-          .every((d) => _checked.contains(_id(d))),
+      complete:
+          shown
+              .where((d) => d.requiredAtSignUp)
+              .every((d) => _checked.contains(_id(d))) &&
+          Iterable<int>.generate(widget.requiredChecks.length)
+              .every(_extra.contains),
     );
     if (value == _sent) return;
     _sent = value;
@@ -157,6 +172,16 @@ class _SignUpConsentsState extends ConsumerState<SignUpConsents> {
                     ),
                   ),
                 ),
+              ),
+            for (final (i, text) in widget.requiredChecks.indexed)
+              ConsentTile(
+                checkKey: SignUpConsents.extraCheckKey(i),
+                title: text,
+                tag: labels.required,
+                checked: _extra.contains(i),
+                onChanged: (on) => setState(() {
+                  on ? _extra.add(i) : _extra.remove(i);
+                }),
               ),
           ],
         );

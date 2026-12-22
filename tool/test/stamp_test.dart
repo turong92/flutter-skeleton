@@ -693,6 +693,31 @@ void main() {
       );
     });
 
+    test('each app bundles a privacy manifest that declares no collection', () {
+      for (final app in ['starter', 'sample']) {
+        final manifest = File('../apps/$app/ios/Runner/PrivacyInfo.xcprivacy');
+        expect(manifest.existsSync(), isTrue, reason: app);
+        expect(
+          manifest.readAsStringSync(),
+          allOf(
+            contains('<key>NSPrivacyTracking</key>\n\t<false/>'),
+            contains('<key>NSPrivacyCollectedDataTypes</key>\n\t<array/>'),
+            contains('CA92.1'),
+          ),
+          reason: app,
+        );
+        // Xcode copies it into the bundle only from the Resources phase
+        expect(
+          'PrivacyInfo.xcprivacy in Resources'.allMatches(
+            File('../apps/$app/ios/Runner.xcodeproj/project.pbxproj')
+                .readAsStringSync(),
+          ),
+          hasLength(2),
+          reason: app,
+        );
+      }
+    });
+
     test('the release signing key comes from outside the repo, else debug', () {
       final gradle = stamped('android/app/build.gradle.kts', {});
       expect(

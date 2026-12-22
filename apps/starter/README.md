@@ -53,6 +53,10 @@ storePasswordFile=/absolute/path/upload.password
 
 With `ads`, the AdMob app id comes from `android/app/build.gradle.kts`: debug and profile builds use Google's test id, and the line in `release` is where yours goes. Ad unit ids are separate (`env/*.json`).
 
+## iOS privacy manifest
+
+`ios/Runner/PrivacyInfo.xcprivacy` declares only the UserDefaults reason (`CA92.1`): no tracking, no collected data. Fill those in before a release so they match your App Store privacy answers (accounts alone already collect an email address).
+
 ## Plain http is for debug builds only
 
 - Android: `android/app/src/debug/` carries a `network_security_config` that allows cleartext for `10.0.2.2` and `localhost` only. `src/main` has no such config, so a release build is https-only. `src/main` does declare `INTERNET`.

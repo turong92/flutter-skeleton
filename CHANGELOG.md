@@ -23,6 +23,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Android release: `apps/starter` and `apps/sample` ship `android/app/proguard-rules.pro` keeping the no-arg constructor of Room databases. WorkManager (pulled in by the ads SDK) creates its database through it; R8 full mode removed it and the release build crashed at start. Verified in another app.
 - `skeleton_iap`: the store screen no longer loads forever on a device without usable billing. `loadCatalog` checks `isAvailable` (false, or no store on the server, gives `IapCatalog.storeAvailable == false`), and one timeout (`storeTimeout`, 10 s) covers `isAvailable` and the product query; a timeout or a failing query is an error the screen retries. The store country (`countryCode`) is capped by the same timeout and then left out. The sample and starter store screens show "Purchases are not available on this device."
 - `skeleton_iap`: `iapEntitlementsProvider` and `iapSubscriptionProvider` read again when the app comes back to the front and the last read is older than `iapResumeRefreshAfterProvider` (5 minutes), so a refund or an immediate cancel brings the ads back without a restart.
 - `skeleton_push`: "Open settings" uses `permission_handler`'s `openAppSettings` instead of `app_settings` (SwiftPM only, which broke CocoaPods apps such as `apps/sample`).

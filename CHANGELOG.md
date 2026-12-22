@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `skeleton_legal`: `LegalDocumentPage` draws the document's markdown (headings, lists, tables, bold, link labels) instead of showing the source; no markdown package. Links are not tappable.
 - `skeleton_audio`: the music can be a file on the device (`BgmSource.file`, e.g. a downloaded track) as well as an asset, and a playlist: `Audio.playBgmList(tracks, startAt:)` plays the tracks in the given order (one loops, several play once each and wrap), `nextBgm()` skips, `currentBgm` tells which track plays so a screen can name it. A track that cannot start or breaks off is skipped, and when all of them failed it stops instead of looping. `AudioEngine.startBgm` takes a `BgmSource` and a `loop` flag and has a `bgmEnded` stream; `FakeAudioEngine` can end or fail the music (`completeBgm`, `failBgm`, `failingSources`). `playBgm(asset)` is unchanged. Changing a one-track list into a longer one (or back) keeps the track that plays and only switches loop on or off (`AudioEngine.setBgmLoop`); an end or failure event of a track that was already replaced is dropped, and the list changes in its turn of the queue.
 - `skeleton_audio`: `AudioSettingsSection(showSfx: false)` leaves the effects row out for an app without sound effects.
 - `skeleton_audio`: `AudioLabels.volume` (default «Volume», `ko()` «음량») is the word beside each volume slider in `AudioSettingsSection`.

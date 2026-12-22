@@ -2,10 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'legal_labels.dart';
+import 'legal_markdown.dart';
 import 'legal_providers.dart';
 
-/// One document, its markdown source as plain selectable text (a renderer
-/// comes later). [version] null = the current one.
+/// One document, its markdown drawn by [LegalMarkdown]. [version] null = the
+/// current one.
 class LegalDocumentPage extends ConsumerWidget {
   const LegalDocumentPage({
     super.key,
@@ -43,7 +44,7 @@ class LegalDocumentPage extends ConsumerWidget {
         ),
         data: (document) => SingleChildScrollView(
           padding: const EdgeInsets.all(16),
-          child: SelectableText(document.markdown),
+          child: LegalMarkdown(document.markdown, skipTitle: document.title),
         ),
       ),
     );

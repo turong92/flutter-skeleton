@@ -64,7 +64,7 @@ class FakeLegal {
               version: options.queryParameters['version'] as String? ?? '1',
               locale: options.queryParameters['locale'] as String? ?? 'en',
             ),
-            'markdown': '# $type\n\n**not rendered**',
+            'markdown': '# $type\n\n**bold words**',
           },
           'meta': _meta,
         });
@@ -225,7 +225,7 @@ void main() {
       expect(find.byType(Checkbox), findsWidgets);
     });
 
-    testWidgets('Read opens the document as plain markdown text', (
+    testWidgets('Read opens the document with its markdown drawn', (
       tester,
     ) async {
       await pump(tester, FakeLegal(), SignUpConsents(onChanged: (_) {}));
@@ -233,11 +233,9 @@ void main() {
       await tester.tap(find.byKey(SignUpConsents.viewKey('terms')));
       await tester.pumpAndSettle();
 
-      expect(
-        find.textContaining('**not rendered**', findRichText: true),
-        findsOneWidget,
-      );
-      expect(find.textContaining('# terms'), findsOneWidget);
+      expect(find.text('bold words', findRichText: true), findsOneWidget);
+      expect(find.textContaining('**', findRichText: true), findsNothing);
+      expect(find.textContaining('# terms'), findsNothing);
     });
 
     testWidgets('tapping the title toggles the box on and off', (tester) async {

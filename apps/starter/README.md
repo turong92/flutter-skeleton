@@ -39,6 +39,20 @@ flutter run --dart-define-from-file=env/dev.json
 
 The starter backend has no seed account: start it with `skeleton.account.seed.accounts` (see `packages/auth/README.md`).
 
+## Android release signing
+
+Make an upload key, keep it outside the repo, and point `ANDROID_KEY_PROPERTIES` at a properties file:
+
+```properties
+storeFile=/absolute/path/upload.jks
+keyAlias=upload
+storePasswordFile=/absolute/path/upload.password
+```
+
+`ANDROID_KEY_PROPERTIES=/absolute/path/key.properties flutter build appbundle`. The one password (first and last whitespace trimmed) opens both the store and the key. Without the variable the release build is signed with the debug key and Gradle warns about it; a variable that names a missing file fails the build.
+
+With `ads`, the AdMob app id comes from `android/app/build.gradle.kts`: debug and profile builds use Google's test id, and the line in `release` is where yours goes. Ad unit ids are separate (`env/*.json`).
+
 ## Plain http is for debug builds only
 
 - Android: `android/app/src/debug/` carries a `network_security_config` that allows cleartext for `10.0.2.2` and `localhost` only. `src/main` has no such config, so a release build is https-only. `src/main` does declare `INTERNET`.

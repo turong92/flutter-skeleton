@@ -52,14 +52,14 @@ final reward = await ref.read(rewardedAdProvider(key).notifier).show();
 
 The SDK reads the app id from the native files and stops the app at start without it. The stamp leaves Google's **test** app ids; replace them with the real ones from the AdMob console:
 
-- Android `android/app/src/main/AndroidManifest.xml`: `com.google.android.gms.ads.APPLICATION_ID`
+- Android: the starter puts it in `android/app/build.gradle.kts` (`manifestPlaceholders["admobAppId"]`: the line in `release` is yours, `defaultConfig` keeps the test id for debug and profile); the manifest's `com.google.android.gms.ads.APPLICATION_ID` reads it
 - iOS `ios/Runner/Info.plist` and `Info-Debug.plist`: `GADApplicationIdentifier` (and keep `SKAdNetworkItems`)
 
 The app id is public (it ships in the APK/IPA), so it is a plain line in the file, not a git-ignored value file.
 
 ## Release checklist
 
-- Real app ids in the three native files above.
+- Real app ids in the places above.
 - Real banner unit ids in `env/prod.json`.
 - AdMob console, Privacy & messaging: a GDPR message (EEA, UK, Switzerland) and, for iOS, an **IDFA explanation message**. **The iOS plist carries `NSUserTrackingUsageDescription`; without the IDFA message in the console the tracking request never shows and App Review can reject it.**
 - `app-ads.txt` on the developer website.

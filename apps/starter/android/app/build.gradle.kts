@@ -1,7 +1,5 @@
-// #if social-login-kakao|social-login-naver
 import java.util.Properties
 
-// #endif
 plugins {
     id("com.android.application")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
@@ -18,6 +16,18 @@ val social = Properties().apply {
 }
 
 // #endif
+// Release upload key: ANDROID_KEY_PROPERTIES points at a key.properties outside
+// the repo (storeFile, keyAlias, storePasswordFile; absolute paths, the password
+// file is used for both the store and the key). Without it the release build is
+// signed with the debug key, so `flutter run --release` works (a store refuses it).
+val releaseKeyProps: Properties? = System.getenv("ANDROID_KEY_PROPERTIES")
+    ?.takeIf { it.isNotBlank() }
+    ?.let { path ->
+        Properties().apply { File(path).inputStream().use { load(it) } }
+    }
+val releaseStorePassword: String? = releaseKeyProps?.getProperty("storePasswordFile")
+    ?.let { File(it).readText().trim() }
+
 android {
     namespace = "com.example.starter"
     compileSdk = flutter.compileSdkVersion
@@ -49,13 +59,37 @@ android {
         manifestPlaceholders["naverClientSecret"] = social.getProperty("naverClientSecret", "")
         manifestPlaceholders["naverClientName"] = social.getProperty("naverClientName", "")
         // #endif
+        // #if ads
+        // Google's test app id for every build type (debug, and the profile type
+        // Flutter derives from it): real ads on your own device while developing
+        // can get the AdMob account suspended. Release has its own line below.
+        manifestPlaceholders["admobAppId"] = "ca-app-pub-3940256099942544~3347511713"
+        // #endif
+    }
+
+    signingConfigs {
+        if (releaseKeyProps != null) {
+            create("release") {
+                storeFile = File(releaseKeyProps.getProperty("storeFile"))
+                keyAlias = releaseKeyProps.getProperty("keyAlias")
+                storePassword = releaseStorePassword
+                keyPassword = releaseStorePassword
+            }
+        }
     }
 
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            // #if ads
+            // TODO: the app id of your AdMob app (it is public). Still the test id.
+            manifestPlaceholders["admobAppId"] = "ca-app-pub-3940256099942544~3347511713"
+            // #endif
+            if (releaseKeyProps != null) {
+                signingConfig = signingConfigs.getByName("release")
+            } else {
+                logger.warn("WARNING: ANDROID_KEY_PROPERTIES is not set; release is signed with the debug key.")
+                signingConfig = signingConfigs.getByName("debug")
+            }
         }
     }
 }

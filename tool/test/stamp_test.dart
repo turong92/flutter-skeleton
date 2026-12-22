@@ -675,6 +675,35 @@ void main() {
         stamped('android/app/src/main/AndroidManifest.xml', {}),
         isNot(contains('gms.ads')),
       );
+      // the manifest takes the app id from Gradle: the test one, and release
+      // has its own line to put the app's id into
+      expect(
+        stamped('android/app/src/main/AndroidManifest.xml', kept),
+        contains(r'android:value="${admobAppId}"'),
+      );
+      expect(
+        'manifestPlaceholders["admobAppId"]'.allMatches(
+          stamped('android/app/build.gradle.kts', kept),
+        ),
+        hasLength(2),
+      );
+      expect(
+        stamped('android/app/build.gradle.kts', {}),
+        isNot(contains('admob')),
+      );
+    });
+
+    test('the release signing key comes from outside the repo, else debug', () {
+      final gradle = stamped('android/app/build.gradle.kts', {});
+      expect(
+        gradle,
+        allOf(
+          contains('import java.util.Properties'),
+          contains('System.getenv("ANDROID_KEY_PROPERTIES")'),
+          contains('signingConfigs.getByName("release")'),
+          contains('signingConfigs.getByName("debug")'),
+        ),
+      );
     });
 
     test('the ad removal needs both ads and iap', () {
@@ -971,7 +1000,7 @@ void main() {
         );
         expect(
           stamped('android/app/build.gradle.kts', google),
-          isNot(contains('Properties')),
+          isNot(contains('social')),
         );
 
         final apple = {core, 'social-login-apple'};

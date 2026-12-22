@@ -42,7 +42,8 @@ class ReconsentScreen extends ConsumerStatefulWidget {
   /// made here (a social sign-in has no sign-up form): shown only when every
   /// missing document was never agreed to (`NOT_AGREED`), so a new version does
   /// not ask them again. They only hold back the button: nothing of them is
-  /// sent or recorded.
+  /// sent or recorded. Limit: a newly added required document type also comes
+  /// as `NOT_AGREED`, so an existing user is asked these lines once more then.
   final List<String> requiredChecks;
 
   @override

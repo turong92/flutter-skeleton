@@ -76,20 +76,14 @@ class ErrorView extends StatelessWidget {
   const ErrorView({
     super.key,
     required this.message,
-    this.offline = false,
-    this.offlineMessage,
     this.onRetry,
     this.retryLabel = 'Retry',
     this.retrying = false,
     this.loadingLabel = 'Loading',
   });
 
+  /// The caller picks the words: offline is not the same as a server error.
   final String message;
-
-  /// The request did not reach the server (the app knows its client's errors):
-  /// [offlineMessage] is shown in place of [message].
-  final bool offline;
-  final String? offlineMessage;
   final VoidCallback? onRetry;
   final String retryLabel;
 
@@ -101,10 +95,13 @@ class ErrorView extends StatelessWidget {
   Widget build(BuildContext context) {
     return _CenteredColumn(
       children: [
-        Text(
-          offline ? offlineMessage ?? message : message,
-          textAlign: TextAlign.center,
-          style: TextStyle(color: Theme.of(context).colorScheme.error),
+        Semantics(
+          liveRegion: true,
+          child: Text(
+            message,
+            textAlign: TextAlign.center,
+            style: TextStyle(color: Theme.of(context).colorScheme.error),
+          ),
         ),
         if (onRetry != null) ...[
           const SizedBox(height: SkeletonSpace.md),
@@ -134,15 +131,15 @@ class ErrorView extends StatelessWidget {
 /// ```
 ///
 /// What was already read stays on the screen: a later error is a strip above
-/// [child], never in place of it.
+/// [child], never in place of it. So [child] must be null when the value is of
+/// somebody else: after another account signs in, Riverpod still holds the old
+/// value while it reads again and when that fails.
 class LoadState extends StatelessWidget {
   const LoadState({
     super.key,
     required this.loading,
     required this.failed,
     required this.message,
-    this.offline = false,
-    this.offlineMessage,
     this.onRetry,
     this.retryLabel = 'Retry',
     this.loadingLabel = 'Loading',
@@ -152,10 +149,8 @@ class LoadState extends StatelessWidget {
   final bool loading;
   final bool failed;
 
-  /// The words of a failure; see [ErrorView] for [offline].
+  /// The words of a failure.
   final String message;
-  final bool offline;
-  final String? offlineMessage;
   final VoidCallback? onRetry;
   final String retryLabel;
   final String loadingLabel;
@@ -170,8 +165,6 @@ class LoadState extends StatelessWidget {
       if (!failed) return const LoadingView();
       return ErrorView(
         message: message,
-        offline: offline,
-        offlineMessage: offlineMessage,
         onRetry: onRetry,
         retryLabel: retryLabel,
         retrying: loading,
@@ -185,7 +178,13 @@ class LoadState extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         if (failed) _strip(context),
-        Flexible(child: child),
+        Flexible(
+          child: MediaQuery.removePadding(
+            context: context,
+            removeTop: failed, // the strip has it
+            child: child,
+          ),
+        ),
       ],
     );
   }
@@ -194,34 +193,35 @@ class LoadState extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     return Material(
       color: scheme.errorContainer,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(
-          horizontal: SkeletonSpace.md,
-          vertical: SkeletonSpace.sm,
-        ),
-        child: Row(
-          children: [
-            Expanded(
-              child: Semantics(
-                liveRegion: true,
-                child: Text(
-                  offline ? offlineMessage ?? message : message,
-                  style: TextStyle(color: scheme.onErrorContainer),
+      child: SafeArea(
+        bottom: false,
+        minimum: const EdgeInsets.symmetric(horizontal: SkeletonSpace.md),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: SkeletonSpace.sm),
+          child: Row(
+            children: [
+              Expanded(
+                child: Semantics(
+                  liveRegion: true,
+                  child: Text(
+                    message,
+                    style: TextStyle(color: scheme.onErrorContainer),
+                  ),
                 ),
               ),
-            ),
-            if (onRetry != null) ...[
-              const SizedBox(width: SkeletonSpace.sm),
-              Button(
-                label: retryLabel,
-                variant: ButtonVariant.secondary,
-                size: ButtonSize.sm,
-                loading: loading,
-                loadingLabel: loadingLabel,
-                onPressed: onRetry,
-              ),
+              if (onRetry != null) ...[
+                const SizedBox(width: SkeletonSpace.sm),
+                Button(
+                  label: retryLabel,
+                  variant: ButtonVariant.secondary,
+                  size: ButtonSize.sm,
+                  loading: loading,
+                  loadingLabel: loadingLabel,
+                  onPressed: onRetry,
+                ),
+              ],
             ],
-          ],
+          ),
         ),
       ),
     );

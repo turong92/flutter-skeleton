@@ -287,6 +287,61 @@ void main() {
       expect(find.text('Delete the post?'), findsNothing);
     });
 
+    testWidgets('gives the answer of the work after the app left the page', (
+      tester,
+    ) async {
+      for (final fails in [false, true]) {
+        final work = Completer<void>();
+        await open(tester, onConfirm: () => work.future);
+        await tester.tap(find.text('Delete'));
+        await tester.pump();
+        tester
+            .state<NavigatorState>(find.byType(Navigator))
+            .pushAndRemoveUntil(
+              MaterialPageRoute<void>(builder: (_) => const Text('Login')),
+              (_) => false,
+            );
+        await tester.pumpAndSettle();
+        expect(find.text('Delete the post?'), findsNothing);
+        final answered = fails
+            ? expectLater(answer, throwsStateError)
+            : expectLater(answer, completion(isTrue));
+
+        fails ? work.completeError(StateError('no')) : work.complete();
+        await tester.pumpAndSettle();
+
+        await answered;
+        expect(find.text('Login'), findsOneWidget);
+        await tester.pumpWidget(const SizedBox());
+      }
+    });
+
+    testWidgets('closes itself and not the page that opened above it', (
+      tester,
+    ) async {
+      final work = Completer<void>();
+      await open(tester, onConfirm: () => work.future);
+      await tester.tap(find.text('Delete'));
+      await tester.pump();
+      final navigator = tester.state<NavigatorState>(find.byType(Navigator));
+      navigator.push(
+        MaterialPageRoute<void>(builder: (_) => const Text('A message')),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+
+      work.complete();
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+
+      expect(await answer, isTrue);
+      expect(find.text('A message'), findsOneWidget);
+      navigator.pop();
+      await tester.pumpAndSettle();
+      expect(find.text('Delete the post?'), findsNothing);
+      expect(find.text('Open'), findsOneWidget);
+    });
+
     testWidgets('fits a small phone with large letters', (tester) async {
       await open(tester, size: _small, textScale: 2);
 
@@ -325,21 +380,6 @@ void main() {
   });
 
   group('ErrorView', () {
-    testWidgets('says the offline words only when offline', (tester) async {
-      for (final offline in [false, true]) {
-        await _pump(
-          tester,
-          ErrorView(
-            message: 'Cannot load',
-            offline: offline,
-            offlineMessage: 'No connection',
-          ),
-        );
-        expect(find.text('Cannot load'), offline ? findsNothing : findsOne);
-        expect(find.text('No connection'), offline ? findsOne : findsNothing);
-      }
-    });
-
     testWidgets('its retry is busy while it runs', (tester) async {
       var retries = 0;
       await _pump(
@@ -436,6 +476,19 @@ void main() {
       expect(find.text('Row 0'), findsNothing);
       await tester.tap(find.text('Retry'));
       expect(retries, 1);
+    });
+
+    testWidgets('the strip stays under the status bar of the phone', (
+      tester,
+    ) async {
+      await _pump(tester, state(failed: true, child: const Text('Kept')));
+      tester.view.padding = const FakeViewPadding(top: 40);
+      await tester.pumpAndSettle();
+
+      expect(
+        tester.getRect(find.text('Cannot load')).top,
+        greaterThanOrEqualTo(40),
+      );
     });
 
     testWidgets('fits inside a page that scrolls', (tester) async {
@@ -553,6 +606,25 @@ void main() {
         expect(tester.getSize(row).height, greaterThanOrEqualTo(44));
       }
     });
+  });
+
+  testWidgets('FormPage keeps the state of its bottom when the page gets low', (
+    tester,
+  ) async {
+    await _pump(
+      tester,
+      const FormPage(
+        title: 'Sign up',
+        bottom: TextField(),
+        children: [Text('A field')],
+      ),
+      scaffold: false,
+    );
+    await tester.enterText(find.byType(TextField), 'typed');
+    tester.view.viewInsets = const FakeViewPadding(bottom: 640);
+    await tester.pumpAndSettle();
+
+    expect(find.text('typed'), findsOneWidget);
   });
 
   testWidgets('FormPage keeps its bottom button above the keyboard', (

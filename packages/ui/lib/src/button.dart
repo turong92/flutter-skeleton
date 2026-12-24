@@ -55,9 +55,9 @@ class Button extends StatelessWidget {
     final palette = theme.extension<SkeletonPalette>();
     final scheme = theme.colorScheme;
     final themed = switch (variant) {
-      ButtonVariant.ghost => theme.outlinedButtonTheme.style,
-      ButtonVariant.link => theme.textButtonTheme.style,
-      _ => theme.filledButtonTheme.style,
+      ButtonVariant.ghost => OutlinedButtonTheme.of(context).style,
+      ButtonVariant.link => TextButtonTheme.of(context).style,
+      _ => FilledButtonTheme.of(context).style,
     };
     final themedMin = themed?.minimumSize?.resolve(const {});
     final style =
@@ -81,7 +81,8 @@ class Button extends StatelessWidget {
         }.copyWith(
           minimumSize: WidgetStatePropertyAll(
             Size(
-              themedMin?.width ?? 0,
+              // 64 is Material's own.
+              themedMin?.width ?? 64,
               math.max(
                 themedMin?.height ?? 0,
                 size == ButtonSize.lg ? 52 : SkeletonTokens.buttonHeightTouch,
@@ -174,7 +175,8 @@ class _Face extends StatelessWidget {
               dimension: 18,
               child: CircularProgressIndicator(
                 strokeWidth: 2,
-                color: IconTheme.of(context).color,
+                // The color of a disabled label is too weak to see it turn.
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
               ),
             ),
           ),

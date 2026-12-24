@@ -14,6 +14,7 @@ class AsyncView<T> extends StatelessWidget {
     required this.message,
     required this.onRetry,
     required this.builder,
+    this.perAccount = false,
   });
 
   final AsyncValue<T> value;
@@ -23,21 +24,28 @@ class AsyncView<T> extends StatelessWidget {
   final VoidCallback onRetry;
   final Widget Function(T data) builder;
 
+  /// The provider outlives a sign-out: Riverpod keeps the value of the account
+  /// before while it reads for the next one and when that fails, and which of
+  /// the two it is cannot be told. So only a value without either is shown.
+  final bool perAccount;
+
   @override
   Widget build(BuildContext context) {
     final error = value.error;
+    final offline =
+        error is ApiRequestError && error.code == ClientErrorCodes.networkError;
+    final shown =
+        value.hasValue &&
+        !(perAccount && (value.isReloading || value.hasError));
     return LoadState(
-      loading: value.isLoading,
+      // Between two automatic tries the person may try at once.
+      loading: value.isLoading && !value.retrying,
       failed: value.hasError,
-      message: message,
-      offline:
-          error is ApiRequestError &&
-          error.code == ClientErrorCodes.networkError,
-      offlineMessage: context.l10n.offline,
+      message: offline ? context.l10n.offline : message,
       onRetry: onRetry,
       retryLabel: context.l10n.retry,
       loadingLabel: context.l10n.loading,
-      child: value.hasValue ? builder(value.requireValue) : null,
+      child: shown ? builder(value.requireValue) : null,
     );
   }
 }

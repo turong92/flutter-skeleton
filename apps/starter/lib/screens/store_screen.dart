@@ -30,6 +30,7 @@ class StoreScreen extends ConsumerWidget {
       appBar: AppBar(title: Text(context.l10n.storeTitle)),
       body: AsyncView(
         value: catalog,
+        perAccount: true,
         message: context.l10n.productsLoadFailed,
         onRetry: () => ref.invalidate(iapCatalogProvider),
         builder: (data) => data == null

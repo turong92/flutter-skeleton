@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
@@ -8,6 +10,7 @@ import 'package:sample/screens/store_screen.dart';
 import 'package:skeleton_api_client/skeleton_api_client.dart';
 import 'package:skeleton_api_client/testing.dart';
 import 'package:skeleton_iap/skeleton_iap.dart';
+import 'package:skeleton_ui/skeleton_ui.dart';
 
 IapCatalog _catalog(IapChannel channel, {bool withOffer = false}) => IapCatalog(
   config: IapConfig(
@@ -63,7 +66,45 @@ List<Override> _store(IapCatalog catalog, {int subscriptionStatus = 404}) => [
   ),
 ];
 
+class _Account extends Notifier<String> {
+  @override
+  String build() => 'a';
+
+  void set(String account) => state = account;
+}
+
+final _account = NotifierProvider<_Account, String>(_Account.new);
+
 void main() {
+  testWidgets('the next account never sees the products of the one before', (
+    tester,
+  ) async {
+    final next = Completer<IapCatalog?>();
+    await tester.pumpWidget(
+      _screen(const StoreScreen(), [
+        ..._store(_catalog(IapChannel.iapAndWeb)).skip(1),
+        iapCatalogProvider.overrideWith(
+          (ref) => ref.watch(_account) == 'a'
+              ? Future.value(_catalog(IapChannel.iapAndWeb, withOffer: true))
+              : next.future,
+        ),
+      ]),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Pro monthly'), findsOneWidget);
+
+    ProviderScope.containerOf(tester.element(find.byType(StoreScreen)))
+        .read(_account.notifier)
+        .set('b');
+    await tester.pump();
+    expect(find.text('Pro monthly'), findsNothing);
+
+    next.completeError(StateError('no store'));
+    await tester.pumpAndSettle();
+    expect(find.text('Pro monthly'), findsNothing);
+    expect(find.byType(ErrorView), findsOneWidget);
+  });
+
   group('store screen', () {
     testWidgets('lists the products the store knows with a price to buy', (
       tester,

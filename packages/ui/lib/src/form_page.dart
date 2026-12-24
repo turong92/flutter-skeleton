@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import 'tokens.dart';
 
 /// A titled page with one form in the middle. What does not fit scrolls.
-class FormPage extends StatelessWidget {
+class FormPage extends StatefulWidget {
   const FormPage({
     super.key,
     required this.title,
@@ -23,13 +23,24 @@ class FormPage extends StatelessWidget {
   static const double _roomForBottom = 160;
 
   @override
+  State<FormPage> createState() => _FormPageState();
+}
+
+class _FormPageState extends State<FormPage> {
+  /// Keeps the state of [FormPage.bottom] when it changes its place.
+  final _bottomKey = GlobalKey();
+
+  @override
   Widget build(BuildContext context) {
+    final bottom = widget.bottom == null
+        ? null
+        : KeyedSubtree(key: _bottomKey, child: widget.bottom!);
     return Scaffold(
-      appBar: AppBar(title: Text(title)),
+      appBar: AppBar(title: Text(widget.title)),
       body: SafeArea(
         child: LayoutBuilder(
           builder: (context, box) {
-            final pinned = box.maxHeight >= _roomForBottom;
+            final pinned = box.maxHeight >= FormPage._roomForBottom;
             return Column(
               children: [
                 Expanded(
@@ -41,10 +52,10 @@ class FormPage extends StatelessWidget {
                           mainAxisSize: MainAxisSize.min,
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
-                            ...children,
+                            ...widget.children,
                             if (bottom != null && !pinned) ...[
                               const SizedBox(height: SkeletonSpace.md),
-                              bottom!,
+                              bottom,
                             ],
                           ],
                         ),

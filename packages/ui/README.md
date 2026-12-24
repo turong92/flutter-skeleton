@@ -12,15 +12,15 @@ Design tokens, light and dark `ThemeData`, and the parts every app screen needs:
 | `skeletonLightTheme()` · `skeletonDarkTheme()` | Material 3 themes from one seed color. `MaterialApp(theme:, darkTheme:)` follows the system setting; there is no stored theme switch. |
 | `SkeletonColors.seed` · `SkeletonSpace` · `SkeletonRadius` · `SkeletonFontSize` | Hand-written constants of the seed themes. Some sizes differ from the web's: `SkeletonSpace.md` is 16, `SkeletonTokens.spaceMd` is 12. |
 | `LoadingView` | Centered spinner. |
-| `ErrorView(message:, onRetry:, retryLabel:, offline:, offlineMessage:, retrying:)` | Centered message and an optional retry button. `offline` picks the other words, `retrying` makes the button busy. |
+| `ErrorView(message:, onRetry:, retryLabel:, retrying:)` | Centered message and an optional retry button, busy while `retrying`. The caller picks other words when offline. |
 | `EmptyState(title:, description:, icon:, action:)` | Nothing here yet, with one thing to do about it. |
 | `LoadState(loading:, failed:, onRetry:, child:)` | Loading, failed or loaded. `child` is null until something was read; after that it always stays, and a failure is a strip above it. |
 | `Button(label:, onPressed:, variant:, size:, icon:, loading:)` | `primary` · `secondary` · `ghost` · `danger` · `link`, `sm` · `md` · `lg`. Busy keeps the width and takes no press. Its width is up to the parent. |
-| `showConfirmDialog(context, title:, tone:, onConfirm:)` | `true` when confirmed. While `onConfirm` runs nothing can be pressed or dismissed; what it throws reaches the caller. |
+| `showConfirmDialog(context, title:, tone:, onConfirm:)` | `true` when confirmed. While `onConfirm` runs nothing can be pressed or dismissed; what it throws reaches the caller, also after the app left the page. |
 | `SettingsGroup` · `SettingsRow` · `SwitchRow` | A titled group; a row that opens something, shows a value or is `danger`; a switch row. |
 | `FormPage(title:, children:, bottom:)` | A scrolling form; `bottom` stays above the keyboard. |
 
-Texts are parameters with English defaults (`Retry`, `Loading`, `Confirm`, `Cancel`); the package translates nothing. An app changes the look in its theme: `filledButtonTheme`, `outlinedButtonTheme`, `textButtonTheme`, `dialogTheme`, `listTileTheme`, and the palette. With Riverpod: `LoadState(loading: v.isLoading, failed: v.hasError, onRetry: ..., child: v.hasValue ? Page(v.requireValue) : null)`.
+Texts are parameters with English defaults (`Retry`, `Loading`, `Confirm`, `Cancel`); the package translates nothing. An app changes the look in its theme: `filledButtonTheme`, `outlinedButtonTheme`, `textButtonTheme`, `dialogTheme`, `listTileTheme`, and the palette. With Riverpod: `LoadState(loading: v.isLoading, failed: v.hasError, onRetry: ..., child: v.hasValue ? Page(v.requireValue) : null)`; for a provider that outlives a sign-out, `child` must also be null while `v.isReloading` or `v.hasError`, or the next account sees the value of the one before.
 
 ## The generated tokens
 

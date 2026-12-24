@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import 'button.dart';
@@ -10,7 +12,9 @@ enum ConfirmTone { danger, primary }
 ///
 /// With [onConfirm] the dialog stays up while the work runs: both buttons are
 /// off and it cannot be dismissed, so the work runs once. An error of the work
-/// closes the dialog and is thrown to the caller, who tells the person.
+/// closes the dialog and is thrown to the caller, who tells the person. The
+/// answer is that of the work also when the app goes to another page meanwhile
+/// (a sign-out that ends at the login page).
 Future<bool> showConfirmDialog(
   BuildContext context, {
   required String title,
@@ -20,8 +24,9 @@ Future<bool> showConfirmDialog(
   String loadingLabel = 'Loading',
   ConfirmTone tone = ConfirmTone.danger,
   Future<void> Function()? onConfirm,
-}) async {
-  final answer = await showDialog<_Answer>(
+}) {
+  final answer = _Answer();
+  final closed = showDialog<void>(
     context: context,
     builder: (context) => _ConfirmDialog(
       title: title,
@@ -31,18 +36,25 @@ Future<bool> showConfirmDialog(
       loadingLabel: loadingLabel,
       tone: tone,
       onConfirm: onConfirm,
+      answer: answer,
     ),
   );
-  if (answer?.failure case final failure?) {
-    Error.throwWithStackTrace(failure.error, failure.stackTrace);
-  }
-  return answer?.confirmed ?? false;
+  unawaited(
+    closed.whenComplete(() {
+      // Dismissed. Work that runs still gives its own answer.
+      if (!answer.pressed) answer.result.complete(false);
+    }),
+  );
+  return answer.result.future;
 }
 
-typedef _Answer = ({
-  bool confirmed,
-  ({Object error, StackTrace stackTrace})? failure,
-});
+class _Answer {
+  final result = Completer<bool>();
+
+  /// Set at the first press: a second one before the next frame would run the
+  /// work again, or answer twice.
+  bool pressed = false;
+}
 
 class _ConfirmDialog extends StatefulWidget {
   const _ConfirmDialog({
@@ -53,6 +65,7 @@ class _ConfirmDialog extends StatefulWidget {
     required this.loadingLabel,
     required this.tone,
     required this.onConfirm,
+    required this.answer,
   });
 
   final String title;
@@ -62,6 +75,7 @@ class _ConfirmDialog extends StatefulWidget {
   final String loadingLabel;
   final ConfirmTone tone;
   final Future<void> Function()? onConfirm;
+  final _Answer answer;
 
   @override
   State<_ConfirmDialog> createState() => _ConfirmDialogState();
@@ -70,32 +84,42 @@ class _ConfirmDialog extends StatefulWidget {
 class _ConfirmDialogState extends State<_ConfirmDialog> {
   bool _busy = false;
 
-  /// Set at the first press: a second one before the next frame would run the
-  /// work again, or pop the page under the dialog.
-  bool _pressed = false;
+  /// Closes this dialog and nothing else: a page may have opened above it, or
+  /// the app may have left it behind already.
+  void _close() {
+    if (!mounted) return;
+    final route = ModalRoute.of(context);
+    if (route == null || !route.isActive) return;
+    if (route.isCurrent) {
+      Navigator.pop(context);
+    } else {
+      Navigator.removeRoute(context, route);
+    }
+  }
 
   void _cancel() {
-    if (_pressed) return;
-    _pressed = true;
-    Navigator.pop<_Answer>(context, (confirmed: false, failure: null));
+    if (widget.answer.pressed) return;
+    widget.answer.pressed = true;
+    widget.answer.result.complete(false);
+    _close();
   }
 
   Future<void> _confirm() async {
-    if (_pressed) return;
-    _pressed = true;
-    _Answer answer = (confirmed: true, failure: null);
+    final answer = widget.answer;
+    if (answer.pressed) return;
+    answer.pressed = true;
     if (widget.onConfirm case final work?) {
       setState(() => _busy = true);
       try {
         await work();
       } catch (error, stackTrace) {
-        answer = (
-          confirmed: false,
-          failure: (error: error, stackTrace: stackTrace),
-        );
+        answer.result.completeError(error, stackTrace);
+        _close();
+        return;
       }
     }
-    if (mounted) Navigator.pop<_Answer>(context, answer);
+    answer.result.complete(true);
+    _close();
   }
 
   @override

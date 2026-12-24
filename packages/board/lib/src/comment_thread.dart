@@ -237,6 +237,7 @@ class _CommentTileState extends State<_CommentTile> {
           if (buttons)
             Wrap(
               spacing: 8,
+              runSpacing: 4,
               crossAxisAlignment: WrapCrossAlignment.center,
               children: [
                 ReactionBar(

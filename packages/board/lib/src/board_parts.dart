@@ -68,6 +68,7 @@ class StaleStrip extends StatelessWidget {
     failed: value.hasError,
     message: labels.loadFailed,
     retryLabel: labels.retry,
+    loadingLabel: labels.loading,
     onRetry: onRetry,
     child: child,
   );

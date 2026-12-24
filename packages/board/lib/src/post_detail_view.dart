@@ -171,7 +171,6 @@ class _PostDetailViewState extends ConsumerState<PostDetailView> {
 
   @override
   Widget build(BuildContext context) {
-    ref.listen(boardCommentsProvider(_ref), (_, now) => _checkReplyTo(now));
     final post = ref.watch(boardPostProvider(_ref));
     return switch (post) {
       AsyncValue(:final value?) => _content(context, value),
@@ -184,6 +183,9 @@ class _PostDetailViewState extends ConsumerState<PostDetailView> {
   }
 
   Widget _content(BuildContext context, PostDetail post) {
+    // Here, not in build: listening reads the comments, and a post that cannot
+    // be read has none to ask for.
+    ref.listen(boardCommentsProvider(_ref), (_, now) => _checkReplyTo(now));
     final theme = Theme.of(context);
     final config = ref.watch(boardConfigProvider).value;
     return Column(

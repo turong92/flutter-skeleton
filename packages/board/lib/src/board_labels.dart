@@ -16,6 +16,7 @@ class BoardLabels {
     this.empty = 'No posts yet.',
     this.loadFailed = 'Could not load.',
     this.retry = 'Try again',
+    this.loading = 'Loading',
     this.loadMore = 'Load more',
     this.moreComments = 'More comments',
     this.comments = 'comments',
@@ -56,6 +57,7 @@ class BoardLabels {
         empty: '아직 글이 없어요.',
         loadFailed: '불러오지 못했어요.',
         retry: '다시 시도',
+        loading: '불러오는 중',
         loadMore: '더 보기',
         moreComments: '댓글 더 보기',
         comments: '댓글',
@@ -96,6 +98,9 @@ class BoardLabels {
   final String empty;
   final String loadFailed;
   final String retry;
+
+  /// Read aloud while a list is read again.
+  final String loading;
   final String loadMore;
   final String moreComments;
 

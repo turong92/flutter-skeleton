@@ -74,6 +74,8 @@ Future<bool> reportContent(
 }) async {
   final sent = await showReportSheet(context, target, labels: labels);
   if (!sent || !context.mounted) return false;
+  // Another screen came on top meanwhile: do not ask over it.
+  if (!(ModalRoute.of(context)?.isCurrent ?? true)) return false;
   if (!canBlock) {
     _say(context, labels.reported);
     return false;

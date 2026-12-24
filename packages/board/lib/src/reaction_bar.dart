@@ -55,6 +55,7 @@ class ReactionBar extends StatelessWidget {
   Widget build(BuildContext context) {
     return Wrap(
       spacing: 8,
+      runSpacing: 4,
       children: [for (final type in types) _button(context, type)],
     );
   }

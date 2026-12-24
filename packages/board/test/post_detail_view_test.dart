@@ -518,13 +518,22 @@ void main() {
   testWidgets('a post that cannot be read shows the message and retry', (
     tester,
   ) async {
+    var broken = true;
     final server = FakeBoard()
-      ..respond = (o) => o.path == '/boards/general/posts/1'
+      ..comments = [commentJson(10, body: 'first comment')]
+      ..respond = (o) => broken && o.path.startsWith('/boards/general/posts/1')
           ? errorBody(404, 'BOARD.POST_NOT_FOUND')
           : null;
     await pumpBoard(tester, server, detail());
 
     expect(find.text('Could not load.'), findsOneWidget);
-    expect(find.text('Try again'), findsOneWidget);
+    expect(server.where('GET', '/boards/general/posts/1/comments'), isEmpty);
+
+    // one press brings back the comments too
+    broken = false;
+    await tester.tap(find.text('Try again'));
+    await tester.pumpAndSettle();
+    expect(find.text('first comment'), findsOneWidget);
+    expect(find.text('Could not load.'), findsNothing);
   });
 }

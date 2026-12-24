@@ -138,6 +138,70 @@
       }
     },
     {
+      "id": "inquiry",
+      "kind": "package",
+      "summary": "A contact form: what it is about, a message of 10 to 2000 characters, an optional email for the reply, a place for the app's human check and one for its notice. Works signed in and signed out; a message that did not go out stays in the form.",
+      "package": "skeleton_inquiry",
+      "path": "packages/inquiry",
+      "stampFlag": {
+        "flag": "--packages inquiry",
+        "included": "flag"
+      },
+      "needs": [
+        "api-client",
+        "ui"
+      ],
+      "backend": {
+        "modules": [
+          "inquiry"
+        ],
+        "oneOfModules": [],
+        "optionalModules": [
+          "inquiry-jdbc",
+          "captcha-turnstile",
+          "alert"
+        ],
+        "basePaths": [
+          "/api/v1/inquiries"
+        ],
+        "docs": [
+          "docs/modules/inquiry.md",
+          "docs/modules/inquiry-jdbc.md"
+        ]
+      },
+      "pairsWith": {
+        "react": [
+          "inquiry"
+        ]
+      },
+      "docs": [
+        "packages/inquiry/README.md"
+      ],
+      "notFor": [
+        "A human check: the package has none, the app gives a widget and its token",
+        "The words of the privacy notice: the app gives them (beforeSubmit)",
+        "The list of frequent questions and the operator's screens: web only",
+        "Support tickets, conversations, attachments: one message, one way"
+      ],
+      "keywords": {
+        "ko": [
+          "문의",
+          "문의하기",
+          "의견 보내기",
+          "피드백",
+          "기능 제안",
+          "오류 신고"
+        ],
+        "en": [
+          "inquiry",
+          "contact form",
+          "feedback",
+          "feature request",
+          "bug report"
+        ]
+      }
+    },
+    {
       "id": "push",
       "kind": "package",
       "summary": "Push notifications through FCM: device registration, permission prompt, per-kind settings, a test notification, tapped-link handling (with a fallback path for a push without a link), removing the device on sign-out, and the consent screen for promotional push (advertising and night delivery, withdrawal, two-year reconfirmation) in package:skeleton_push/advertising.dart. The app initializes Firebase.",
@@ -607,12 +671,12 @@
       "package": "sample",
       "path": "apps/sample",
       "stampFlag": { "flag": null, "included": "never" },
-      "needs": ["ads", "api-client", "auth", "board", "i18n", "iap", "legal", "notifications", "push", "realtime", "social-login", "social-login-apple", "social-login-google", "social-login-kakao", "social-login-naver", "storage", "ui"],
+      "needs": ["ads", "api-client", "auth", "board", "i18n", "iap", "inquiry", "legal", "notifications", "push", "realtime", "social-login", "social-login-apple", "social-login-google", "social-login-kakao", "social-login-naver", "storage", "ui"],
       "backend": {
-        "modules": ["auth", "auth-session", "account", "legal", "board", "notification", "notification-jdbc", "notification-sse", "notification-push", "notification-push-legal", "notification-fcm", "payment", "payment-iap", "storage", "storage-s3", "platform", "auth-social", "auth-social-google", "auth-social-apple", "auth-social-kakao", "auth-social-naver"],
+        "modules": ["auth", "auth-session", "account", "legal", "board", "inquiry", "notification", "notification-jdbc", "notification-sse", "notification-push", "notification-push-legal", "notification-fcm", "payment", "payment-iap", "storage", "storage-s3", "platform", "auth-social", "auth-social-google", "auth-social-apple", "auth-social-kakao", "auth-social-naver"],
         "oneOfModules": [["payment-appstore", "payment-googleplay"]],
         "optionalModules": ["author-profile", "idempotency", "auth-web-handoff", "storage-image"],
-        "basePaths": ["/api/v1/auth", "/api/v1/account", "/api/v1/legal", "/api/v1/boards", "/api/v1/push", "/api/v1/notifications", "/api/v1/payments/iap", "/api/v1/payments/subscriptions", "/api/v1/storage"],
+        "basePaths": ["/api/v1/auth", "/api/v1/account", "/api/v1/legal", "/api/v1/boards", "/api/v1/inquiries", "/api/v1/push", "/api/v1/notifications", "/api/v1/payments/iap", "/api/v1/payments/subscriptions", "/api/v1/storage"],
         "docs": ["docs/sample.md"]
       },
       "pairsWith": { "react": ["app-sample"] },

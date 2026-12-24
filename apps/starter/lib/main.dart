@@ -263,8 +263,8 @@ class StarterApp extends ConsumerWidget {
       // #if i18n
       locale: ref.watch(localeProvider),
       // #endif
-      theme: skeletonLightTheme(),
-      darkTheme: skeletonDarkTheme(),
+      theme: skeletonPaletteTheme(SkeletonPalette.light),
+      darkTheme: skeletonPaletteTheme(SkeletonPalette.dark),
       routerConfig: ref.watch(routerProvider),
     );
   }

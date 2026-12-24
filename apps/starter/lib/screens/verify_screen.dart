@@ -5,7 +5,6 @@ import 'package:skeleton_auth/skeleton_auth.dart';
 import 'package:skeleton_ui/skeleton_ui.dart';
 
 import '../l10n/l10n.dart';
-import 'form_page.dart';
 
 /// The pending sign-up, read from the attempt store: it is still there after
 /// the OS killed the app. No (or an expired) attempt sends the user back.

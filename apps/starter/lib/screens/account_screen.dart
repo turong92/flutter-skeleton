@@ -21,7 +21,6 @@ import '../l10n/l10n.dart';
 // #if storage
 import '../config.dart';
 // #endif
-import 'form_page.dart';
 // #if social-login
 import '../social_support.dart';
 
@@ -110,13 +109,12 @@ class AccountScreen extends ConsumerWidget {
           const SizedBox(height: SkeletonSpace.sm),
         ],
         // #endif
-        OutlinedButton(
+        Button(
+          label: context
+              .byLocale(const LegalLabels.ko(), const LegalLabels())
+              .history,
+          variant: ButtonVariant.ghost,
           onPressed: () => context.push('/account/consents'),
-          child: Text(
-            context
-                .byLocale(const LegalLabels.ko(), const LegalLabels())
-                .history,
-          ),
         ),
         const SizedBox(height: SkeletonSpace.md),
         // #if audio
@@ -149,9 +147,10 @@ class AccountScreen extends ConsumerWidget {
         ),
         // #endif
         const SizedBox(height: SkeletonSpace.md),
-        OutlinedButton(
+        Button(
+          label: context.l10n.back,
+          variant: ButtonVariant.ghost,
           onPressed: () => context.go('/me'),
-          child: Text(context.l10n.back),
         ),
       ],
     );

@@ -5,6 +5,7 @@ import 'package:skeleton_iap/skeleton_iap.dart';
 import 'package:skeleton_ui/skeleton_ui.dart';
 
 import '../l10n/l10n.dart';
+import 'async_view.dart';
 
 /// What a person is told about the server's answer to a purchase.
 String iapOutcomeText(AppLocalizations l, IapOutcome outcome) =>
@@ -27,14 +28,12 @@ class StoreScreen extends ConsumerWidget {
     final catalog = ref.watch(iapCatalogProvider);
     return Scaffold(
       appBar: AppBar(title: Text(context.l10n.storeTitle)),
-      body: catalog.when(
-        loading: () => const LoadingView(),
-        error: (_, _) => ErrorView(
-          message: context.l10n.productsLoadFailed,
-          onRetry: () => ref.invalidate(iapCatalogProvider),
-        ),
-        data: (data) => data == null
-            ? Center(child: Text(context.l10n.purchasesNotAvailable))
+      body: AsyncView(
+        value: catalog,
+        message: context.l10n.productsLoadFailed,
+        onRetry: () => ref.invalidate(iapCatalogProvider),
+        builder: (data) => data == null
+            ? EmptyState(title: context.l10n.purchasesNotAvailable)
             : _StoreList(catalog: data),
       ),
     );

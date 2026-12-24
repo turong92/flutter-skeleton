@@ -6,7 +6,6 @@ import 'package:skeleton_legal/skeleton_legal.dart' as legal;
 import 'package:skeleton_ui/skeleton_ui.dart';
 
 import '../l10n/l10n.dart';
-import 'form_page.dart';
 
 /// Sign-up with the consent boxes of the `legal` package in the form's slot.
 /// A 202 leaves the attempt in the store and goes on to `/verify`.

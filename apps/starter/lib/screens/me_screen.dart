@@ -16,8 +16,8 @@ import 'package:skeleton_ui/skeleton_ui.dart';
 import '../l10n/l10n.dart';
 // #if ads
 import '../config.dart';
-
 // #endif
+import 'async_view.dart';
 
 /// `GET /auth/me`, read when the screen opens.
 final _meProvider = FutureProvider.autoDispose<Principal>(
@@ -54,18 +54,15 @@ class MeScreen extends ConsumerWidget {
         ),
       ),
       // #endif
-      body: me.when(
-        loading: () => const LoadingView(),
-        error: (error, _) => ErrorView(
-          message: context.l10n.accountLoadFailed,
-          onRetry: () => ref.invalidate(_meProvider),
-        ),
-        data: (principal) => ListView(
-          padding: const EdgeInsets.all(SkeletonSpace.md),
+      body: AsyncView(
+        value: me,
+        message: context.l10n.accountLoadFailed,
+        onRetry: () => ref.invalidate(_meProvider),
+        builder: (principal) => ListView(
           children: [
-            OutlinedButton(
-              onPressed: () => context.go('/account'),
-              child: Text(context.l10n.accountSettings),
+            SettingsRow(
+              label: context.l10n.accountSettings,
+              onTap: () => context.go('/account'),
             ),
             // #if push
             // No `PushPrompt` band here: right after sign-in the person has done
@@ -73,37 +70,35 @@ class MeScreen extends ConsumerWidget {
             // entry asks for the permission when the person chooses it; put a
             // `PushPrompt` (with its `open` flag) where your first valuable
             // action ends (the sample shows it on the board).
-            OutlinedButton(
-              onPressed: () => context.push('/settings/notifications'),
-              child: Text(context.l10n.notificationSettingsTitle),
+            SettingsRow(
+              label: context.l10n.notificationSettingsTitle,
+              onTap: () => context.push('/settings/notifications'),
             ),
             // #endif
             // #if notifications
-            OutlinedButton.icon(
-              onPressed: () => context.push('/notifications'),
+            SettingsRow(
+              label: context.l10n.notificationsTitle,
               icon: const UnreadBadge(
                 child: Icon(Icons.notifications_outlined),
               ),
-              label: Text(context.l10n.notificationsTitle),
+              onTap: () => context.push('/notifications'),
             ),
             // #endif
             // #if iap
-            OutlinedButton(
-              onPressed: () => context.push('/store'),
-              child: Text(context.l10n.storeTitle),
+            SettingsRow(
+              label: context.l10n.storeTitle,
+              onTap: () => context.push('/store'),
             ),
             // #endif
             // #if board
-            OutlinedButton(
-              onPressed: () => context.push('/board'),
-              child: Text(context.l10n.boardTitle),
+            SettingsRow(
+              label: context.l10n.boardTitle,
+              onTap: () => context.push('/board'),
             ),
             // #endif
-            ListTile(
-              title: Text(principal.email ?? principal.accountId),
-              subtitle: Text(
-                context.l10n.rolesLabel(principal.roles.join(', ')),
-              ),
+            SettingsRow(
+              label: principal.email ?? principal.accountId,
+              description: context.l10n.rolesLabel(principal.roles.join(', ')),
             ),
           ],
         ),

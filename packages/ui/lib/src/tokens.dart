@@ -1,7 +1,9 @@
 import 'package:flutter/painting.dart';
 
-/// Design tokens as Dart constants. The values are neutral defaults; a project
-/// changes them here (or builds its own `ThemeData`).
+/// The constants of the seed themes, written by hand. Apps use them, so names
+/// and values stay; some sizes differ from the web's (`SkeletonSpace.md` is 16,
+/// `SkeletonTokens.spaceMd` is 12). New code takes `SkeletonPalette` and
+/// `SkeletonTokens` from the generated `design_tokens.dart`.
 abstract final class SkeletonColors {
   /// The seed of the Material 3 color scheme, light and dark.
   static const seed = Color(0xFF3F51B5);

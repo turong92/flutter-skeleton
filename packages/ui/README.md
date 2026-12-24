@@ -4,10 +4,28 @@ Design tokens, light and dark `ThemeData`, and the two small views the starter n
 
 | Export | Meaning |
 |---|---|
-| `SkeletonColors.seed` · `SkeletonSpace` · `SkeletonRadius` · `SkeletonFontSize` | Tokens as Dart constants. Change the values here to restyle. |
-| `skeletonLightTheme()` · `skeletonDarkTheme()` | Material 3 themes built from the tokens. `MaterialApp(theme:, darkTheme:)` follows the system setting; there is no stored theme switch. |
+| `SkeletonPalette.light` · `.dark` | The web's colors, generated. `copyWith` changes single colors. |
+| `SkeletonTokens` | The web's spacing, radii, font sizes, line heights and part sizes, generated. |
+| `skeletonPaletteTheme(palette)` | Material 3 theme in those colors and sizes. The palette travels with the theme. |
+| `skeletonPaletteOf(context)` | The palette of the surrounding theme; without one, the default of its brightness. |
+| `skeletonColorScheme(palette)` | Only the `ColorScheme`, for an app that builds its own `ThemeData`. |
+| `skeletonLightTheme()` · `skeletonDarkTheme()` | Material 3 themes from one seed color. `MaterialApp(theme:, darkTheme:)` follows the system setting; there is no stored theme switch. |
+| `SkeletonColors.seed` · `SkeletonSpace` · `SkeletonRadius` · `SkeletonFontSize` | Hand-written constants of the seed themes. Some sizes differ from the web's: `SkeletonSpace.md` is 16, `SkeletonTokens.spaceMd` is 12. |
 | `LoadingView` | Centered spinner. |
 | `ErrorView(message:, onRetry:, retryLabel:)` | Centered message and an optional retry button. Texts are parameters (default `Retry`). |
+
+## The generated tokens
+
+`lib/src/design_tokens.dart` comes from `packages/tokens/tokens.json` of react-skeleton and is committed, so this repo builds without the web repo. Do not edit it by hand. After a change of the json, in the web repo:
+
+```bash
+pnpm tokens --dart <absolute path>/packages/ui/lib/src/design_tokens.dart
+pnpm tokens:check --dart <the same path>   # compares only, exit 1 when it drifted
+```
+
+A name is the web variable in camelCase (`--text-strong` is `textStrong`). What only CSS can use (shadows, font stacks, backdrop filters) is listed at the end of the file; the README of the web's `tokens` package gives the reasons. The json has no motion or font weight yet. `theme.dart` uses names of the skeleton's json, so a project keeps those names and changes their values.
+
+**An app without a web repo** changes a few colors in its own code: `skeletonPaletteTheme(SkeletonPalette.light.copyWith(teal: brand, choiceSelectedBorder: brand))`. `copyWith` changes only what it names; `progressFill`, for example, stays the old teal. For a whole new look, clone react-skeleton once, edit its `tokens.json` (there one value reaches everything that refers to it), run the command above against the app and commit the result; keep the edited json in the app's repo for the next time.
 
 Not here: re-made Material widgets, a theme switch that persists.
 

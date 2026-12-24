@@ -15,6 +15,7 @@ class HeldImage extends StatefulWidget {
     this.height,
     this.fit = BoxFit.cover,
     this.semanticLabel,
+    this.decodeWidth,
   });
 
   final String url;
@@ -23,28 +24,45 @@ class HeldImage extends StatefulWidget {
   final BoxFit fit;
   final String? semanticLabel;
 
+  /// As [StoredImage.decodeWidth]; the new address is fetched ahead at the
+  /// same size.
+  final int? decodeWidth;
+
   @override
   State<HeldImage> createState() => _HeldImageState();
 }
 
 class _HeldImageState extends State<HeldImage> {
-  late String _shown = widget.url;
+  late var _shown = _wanted;
+
+  ({String url, int? decodeWidth}) get _wanted =>
+      (url: widget.url, decodeWidth: widget.decodeWidth);
 
   @override
   void didUpdateWidget(HeldImage old) {
     super.didUpdateWidget(old);
-    if (widget.url != old.url) _swapWhenLoaded(widget.url);
+    if (widget.url != old.url || widget.decodeWidth != old.decodeWidth) {
+      _swapWhenLoaded();
+    }
   }
 
-  Future<void> _swapWhenLoaded(String url) async {
-    await precacheImage(NetworkImage(url), context, onError: (_, _) {});
+  Future<void> _swapWhenLoaded() async {
+    final wanted = _wanted;
+    // the very provider StoredImage draws with, so it is not decoded again
+    final image = ResizeImage.resizeIfNeeded(
+      wanted.decodeWidth,
+      null,
+      NetworkImage(wanted.url),
+    );
+    await precacheImage(image, context, onError: (_, _) {});
     // A newer address may have come while this one loaded: it wins.
-    if (mounted && widget.url == url) setState(() => _shown = url);
+    if (mounted && _wanted == wanted) setState(() => _shown = wanted);
   }
 
   @override
   Widget build(BuildContext context) => StoredImage(
-    url: _shown,
+    url: _shown.url,
+    decodeWidth: _shown.decodeWidth,
     width: widget.width,
     height: widget.height,
     fit: widget.fit,

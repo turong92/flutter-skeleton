@@ -38,6 +38,78 @@ void main() {
     expect(_networkUrls(t), ['https://cdn.example.com/new']);
   });
 
+  testWidgets('fetches ahead at the size it draws, so the swap is instant', (
+    t,
+  ) async {
+    const next = ResizeImage(
+      NetworkImage('https://cdn.example.com/new'),
+      width: 300,
+    );
+    final loaded = Completer<ImageInfo>();
+    imageCache.clear();
+    addTearDown(imageCache.clear);
+    final key = await next.obtainKey(ImageConfiguration.empty);
+    imageCache.putIfAbsent(
+      key,
+      () => OneFrameImageStreamCompleter(loaded.future),
+    );
+    Future<void> show(String url) =>
+        t.pumpWidget(MaterialApp(home: HeldImage(url: url, decodeWidth: 300)));
+    ImageProvider drawn() => t.widget<Image>(find.byType(Image)).image;
+
+    await show('https://cdn.example.com/old');
+    final old = drawn();
+    await show('https://cdn.example.com/new');
+    await t.pump();
+    expect(drawn(), old, reason: 'the one at this size is not there yet');
+
+    final image = await t.runAsync(() => createTestImage(width: 1, height: 1));
+    loaded.complete(ImageInfo(image: image!));
+    await t.runAsync(() => Future<void>.delayed(Duration.zero));
+    await t.pump();
+    expect(await drawn().obtainKey(ImageConfiguration.empty), key);
+    expect(
+      t.widget<RawImage>(find.byType(RawImage)).image,
+      isNotNull,
+      reason: 'no waiting box in between',
+    );
+  });
+
+  testWidgets('keeps the picture drawn while another size of it loads', (
+    t,
+  ) async {
+    Future<void> show(int width) => t.pumpWidget(
+      MaterialApp(
+        home: HeldImage(url: 'https://cdn.example.com/a', decodeWidth: width),
+      ),
+    );
+    ResizeImage drawn() =>
+        t.widget<Image>(find.byType(Image)).image as ResizeImage;
+
+    final loaded = Completer<ImageInfo>();
+    imageCache.clear();
+    addTearDown(imageCache.clear);
+    final key = await const ResizeImage(
+      NetworkImage('https://cdn.example.com/a'),
+      width: 600,
+    ).obtainKey(ImageConfiguration.empty);
+    imageCache.putIfAbsent(
+      key,
+      () => OneFrameImageStreamCompleter(loaded.future),
+    );
+
+    await show(300);
+    await show(600);
+    await t.pump();
+    expect(drawn().width, 300);
+
+    final image = await t.runAsync(() => createTestImage(width: 1, height: 1));
+    loaded.complete(ImageInfo(image: image!));
+    await t.runAsync(() => Future<void>.delayed(Duration.zero));
+    await t.pump();
+    expect(drawn().width, 600);
+  });
+
   testWidgets('hands its size and label on to the picture', (t) async {
     await t.pumpWidget(
       const MaterialApp(

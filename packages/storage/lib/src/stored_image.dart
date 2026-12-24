@@ -24,6 +24,7 @@ class StoredImage extends StatelessWidget {
     this.height,
     this.fit = BoxFit.cover,
     this.semanticLabel,
+    this.decodeWidth,
   });
 
   final String url;
@@ -31,6 +32,11 @@ class StoredImage extends StatelessWidget {
   final int? height;
   final BoxFit fit;
   final String? semanticLabel;
+
+  /// Decode the picture at this many device pixels across (its height follows)
+  /// instead of its own size, never larger than it is. Give the width of the
+  /// place times `MediaQuery.devicePixelRatioOf`; null decodes it whole.
+  final int? decodeWidth;
 
   @override
   Widget build(BuildContext context) {
@@ -42,6 +48,7 @@ class StoredImage extends StatelessWidget {
     final image = Image.network(
       url,
       fit: fit,
+      cacheWidth: decodeWidth,
       semanticLabel: semanticLabel,
       loadingBuilder: (context, child, progress) =>
           progress == null ? child : placeholder(Icons.image_outlined),

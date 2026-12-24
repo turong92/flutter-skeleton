@@ -25,6 +25,7 @@ class StoredAnimatedImage extends StatefulWidget {
     this.thumb,
     this.fit = BoxFit.cover,
     this.semanticLabel,
+    this.decodeWidth,
   });
 
   final ImageVariant display;
@@ -32,6 +33,9 @@ class StoredAnimatedImage extends StatefulWidget {
   final String apiBaseUrl;
   final BoxFit fit;
   final String? semanticLabel;
+
+  /// As [StoredImage.decodeWidth], for the still pictures.
+  final int? decodeWidth;
 
   @override
   State<StoredAnimatedImage> createState() => _StoredAnimatedImageState();
@@ -146,6 +150,7 @@ class _StoredAnimatedImageState extends State<StoredAnimatedImage> {
       height: display.height,
       fit: widget.fit,
       semanticLabel: widget.semanticLabel,
+      decodeWidth: widget.decodeWidth,
     );
 
     // keeps the place when the size is known, like StoredImage

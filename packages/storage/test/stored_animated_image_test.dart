@@ -113,6 +113,27 @@ void main() {
     expect(player.calls, isEmpty);
   });
 
+  testWidgets('hands its decode width on to the still pictures', (
+    tester,
+  ) async {
+    Future<int?> widthOf(ImageVariant display) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: StoredAnimatedImage(
+            display: display,
+            thumb: variant('/files/t.jpg'),
+            apiBaseUrl: 'https://api.example.com/api/v1',
+            decodeWidth: 300,
+          ),
+        ),
+      );
+      return tester.widget<StoredImage>(find.byType(StoredImage)).decodeWidth;
+    }
+
+    expect(await widthOf(variant('/files/d.gif')), 300);
+    expect(await widthOf(variant('/files/d.gif', alternates: [mp4])), 300);
+  });
+
   testWidgets(
     'with an mp4 it shows the thumb until ready, then plays it silent and looping',
     (tester) async {

@@ -64,6 +64,22 @@ ThemeData skeletonPaletteTheme(SkeletonPalette palette) {
         minimumSize: const Size(0, SkeletonTokens.buttonHeightTouch),
       ),
     ),
+    outlinedButtonTheme: OutlinedButtonThemeData(
+      style: OutlinedButton.styleFrom(
+        foregroundColor: palette.text,
+        side: BorderSide(color: palette.buttonGhostBorder),
+        shape: buttonShape,
+        minimumSize: const Size(0, SkeletonTokens.buttonHeightTouch),
+      ),
+    ),
+    dialogTheme: DialogThemeData(
+      backgroundColor: palette.overlayBg,
+      barrierColor: palette.overlayScrim,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(SkeletonTokens.overlayRadius),
+        side: BorderSide(color: palette.overlayBorder),
+      ),
+    ),
   );
 }
 

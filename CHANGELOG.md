@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `skeleton_ui`: the basic screen parts, named as on the web: `Button`, `showConfirmDialog`, `EmptyState`, `LoadState` (content already shown stays when a later read fails), `SettingsGroup` / `SettingsRow` / `SwitchRow` and `FormPage` (moved out of the two apps). `ErrorView` takes `offline`, `offlineMessage` and `retrying`; without them it is as before. `apps/sample` and `apps/starter` use them, and the starter's theme is now `skeletonPaletteTheme` instead of the seed themes.
 - `skeleton_ui`: the web's colors and sizes, generated from react-skeleton's `tokens.json` into `design_tokens.dart` (`SkeletonPalette.light` / `.dark`, `SkeletonTokens`), with `skeletonPaletteTheme(palette)`, `skeletonColorScheme(palette)` and `skeletonPaletteOf(context)`. `skeletonLightTheme()`, `skeletonDarkTheme()` and the existing constants are unchanged.
 - `skeleton_storage`: `decodeWidth` (device pixels, none by default) on `StoredImage`, `HeldImage` and `StoredAnimatedImage` decodes a picture at the size of its place instead of its own. The starter's board gives it for the photos of a post and the tiles of the editor.
 - `skeleton_board`: `PagedNotifier.idOf` (null by default, which keeps every row) tells a row that came already; the post list and the comments give the id.

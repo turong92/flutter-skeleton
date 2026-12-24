@@ -21,7 +21,7 @@ packages/
 ├── iap/             # skeleton_iap — 인앱결제 · 서버 확인 · 웹 결제 링크 (--packages iap)
 ├── social_login/    # skeleton_social_login — 소셜 로그인 코어: 앱 SDK 토큰 → 서버 확인 → 세션 (--packages social-login)
 ├── social_login_google/ · _apple/ · _kakao/ · _naver/   # 제공자별 SDK (--packages social-login-<제공자>)
-└── ui/              # skeleton_ui — 토큰 · 라이트/다크 ThemeData · 로딩/에러 부품
+└── ui/              # skeleton_ui — 토큰 · 라이트/다크 ThemeData · 기본 화면 부품(버튼·확인 창·빈/오류 화면·설정 줄·입력 화면)
 ```
 
 패키지 id 는 react-skeleton 과 같게(`auth`, `api-client`, `ui`), Dart 이름은 `skeleton_<id>` 다(`auth` · `ui` 가 pub.dev 이름과 겹쳐서 접두사를 붙인다).

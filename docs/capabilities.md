@@ -37,7 +37,7 @@ The source is `capabilities.json` (schema `docs/capabilities.schema.json`); this
 | `social-login-apple` | Sign in with Apple for the social login core (sign_in_with_apple 8, iOS app only): the ID token with a hashed nonce, the name from the first sign-in, and the token revoke the App Store asks for before an account is deleted. | `--packages social-login-apple` | auth-social-apple | — |
 | `social-login-kakao` | Kakao sign-in for the social login core (kakao_flutter_sdk_user 2): through KakaoTalk when installed, else the Kakao account page; returns the access token. | `--packages social-login-kakao` | auth-social-kakao | — |
 | `social-login-naver` | Naver sign-in for the social login core (flutter_naver_login 2.1): returns the access token the server checks with Naver's profile API. The Naver SDK puts its client secret in the app. | `--packages social-login-naver` | auth-social-naver | — |
-| `ui` | The web's colors and sizes as generated Dart tokens, light and dark Material 3 themes that follow the system, and the LoadingView and ErrorView the starter uses. | in every project | — | `ui`, `theme`, `tokens` |
+| `ui` | The web's colors and sizes as generated Dart tokens, light and dark Material 3 themes that follow the system, and the basic screen parts: button, confirm dialog, empty, error, offline and loading states, settings rows, form page. | in every project | — | `ui`, `theme`, `tokens` |
 | `app-starter` | The starter app: sign up with consents, verify email, sign in, reset the password, see who you are (GET /auth/me), delete the account, sign out, agree again when a document changes, restore the session on start. It becomes the new project's app; with storage: profile picture on the account screen; with i18n: the saved language and a language menu; with social-login-*: the sign-in buttons of the picked providers and their native settings; every text is in ARB files (Korean and English); the default screens of board (with photos when storage is picked too), notifications (and the realtime stream), push, and iap come along only when those packages are picked. | in every project | auth, auth-session, account, legal, platform | `app-starter` |
 | `app-sample` | The reference app: the starter's flows plus a board tab, a store tab (products, buy, restore, web checkout, my subscription, the cancel-in-the-store notice before account deletion), social sign-in buttons with linking in settings, a language menu (Korean and English, kept on the device), a notifications tab (inbox with an unread badge, realtime while in front, a push in front or a tapped push reading the inbox again), notification settings (push and promotional push consent) and a settings tab, wired the way a project would. Read it for wiring; a stamp removes it. | never stamped (reference app) | auth, auth-session, account, legal, board, notification, notification-jdbc, notification-sse, notification-push, notification-push-legal, notification-fcm, payment, payment-iap, storage, storage-s3, platform, auth-social, auth-social-google, auth-social-apple, auth-social-kakao, auth-social-naver | `app-sample` |
 
@@ -289,7 +289,7 @@ The source is `capabilities.json` (schema `docs/capabilities.schema.json`); this
 - Not for: A check that the token was issued to this app: Naver offers none we found, the README says what that means / The platform files (meta-data, FlutterFragmentActivity, Nid keys, handleURL): the app does them / The Naver logo: the repo ships none, see Naver's design guide
 - Keywords: 네이버 로그인 / naver login
 
-### `ui` — The web's colors and sizes as generated Dart tokens, light and dark Material 3 themes that follow the system, and the LoadingView and ErrorView the starter uses.
+### `ui` — The web's colors and sizes as generated Dart tokens, light and dark Material 3 themes that follow the system, and the basic screen parts: button, confirm dialog, empty, error, offline and loading states, settings rows, form page.
 
 - Where: `skeleton_ui` (`packages/ui`) · package
 - How to take it: in every project
@@ -297,8 +297,8 @@ The source is `capabilities.json` (schema `docs/capabilities.schema.json`); this
 - Backend: none (Flutter only)
 - Docs: `packages/ui/README.md`
 - Web twin (react-skeleton): `ui` · `theme` · `tokens`
-- Not for: A component library: Material widgets are used as they are / A stored theme switch: the theme follows the system
-- Keywords: 테마, 다크 모드, 디자인 토큰, 색, 브랜드 색, 로딩, 에러 화면 / theme, dark mode, design tokens, colors, brand color, loading view, error view
+- Not for: A full component library: beyond the basic screen parts, Material widgets are used as they are / A stored theme switch: the theme follows the system
+- Keywords: 테마, 다크 모드, 디자인 토큰, 색, 브랜드 색, 로딩, 에러 화면, 버튼, 확인 창, 빈 화면, 오프라인 화면, 설정 화면 / theme, dark mode, design tokens, colors, brand color, loading view, error view, button, confirm dialog, empty state, offline, settings row, form page
 
 ### `app-starter` — The starter app: sign up with consents, verify email, sign in, reset the password, see who you are (GET /auth/me), delete the account, sign out, agree again when a document changes, restore the session on start. It becomes the new project's app; with storage: profile picture on the account screen; with i18n: the saved language and a language menu; with social-login-*: the sign-in buttons of the picked providers and their native settings; every text is in ARB files (Korean and English); the default screens of board (with photos when storage is picked too), notifications (and the realtime stream), push, and iap come along only when those packages are picked.
 

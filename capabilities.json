@@ -560,7 +560,7 @@
     {
       "id": "ui",
       "kind": "package",
-      "summary": "The web's colors and sizes as generated Dart tokens, light and dark Material 3 themes that follow the system, and the LoadingView and ErrorView the starter uses.",
+      "summary": "The web's colors and sizes as generated Dart tokens, light and dark Material 3 themes that follow the system, and the basic screen parts: button, confirm dialog, empty, error, offline and loading states, settings rows, form page.",
       "package": "skeleton_ui",
       "path": "packages/ui",
       "stampFlag": { "flag": null, "included": "always" },
@@ -569,12 +569,12 @@
       "pairsWith": { "react": ["ui", "theme", "tokens"] },
       "docs": ["packages/ui/README.md"],
       "notFor": [
-        "A component library: Material widgets are used as they are",
+        "A full component library: beyond the basic screen parts, Material widgets are used as they are",
         "A stored theme switch: the theme follows the system"
       ],
       "keywords": {
-        "ko": ["테마", "다크 모드", "디자인 토큰", "색", "브랜드 색", "로딩", "에러 화면"],
-        "en": ["theme", "dark mode", "design tokens", "colors", "brand color", "loading view", "error view"]
+        "ko": ["테마", "다크 모드", "디자인 토큰", "색", "브랜드 색", "로딩", "에러 화면", "버튼", "확인 창", "빈 화면", "오프라인 화면", "설정 화면"],
+        "en": ["theme", "dark mode", "design tokens", "colors", "brand color", "loading view", "error view", "button", "confirm dialog", "empty state", "offline", "settings row", "form page"]
       }
     },
     {

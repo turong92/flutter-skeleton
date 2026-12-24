@@ -47,6 +47,10 @@ class SettingsScreen extends ConsumerWidget {
                 onTap: () => context.go('/account'),
               ),
               SettingsRow(
+                label: context.l10n.blockedUsersTitle,
+                onTap: () => context.go('/settings/blocked'),
+              ),
+              SettingsRow(
                 label: context.l10n.contactTitle,
                 onTap: () => context.go('/settings/contact'),
               ),

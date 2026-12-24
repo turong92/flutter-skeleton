@@ -6,6 +6,7 @@ import 'package:skeleton_board/skeleton_board.dart';
 import 'package:skeleton_iap/skeleton_iap.dart';
 import 'package:skeleton_inquiry/skeleton_inquiry.dart';
 import 'package:skeleton_legal/skeleton_legal.dart';
+import 'package:skeleton_moderation/skeleton_moderation.dart';
 import 'package:skeleton_notifications/skeleton_notifications.dart';
 import 'package:skeleton_push/advertising.dart';
 import 'package:skeleton_push/skeleton_push.dart';
@@ -37,6 +38,15 @@ final sampleWiring = <Override>[
   inquiryApiProvider.overrideWith(
     (ref) => InquiryApi(ref.watch(apiClientProvider)),
   ),
+  moderationApiProvider.overrideWith(
+    (ref) => ModerationApi(ref.watch(apiClientProvider)),
+  ),
+  // The block list is keyed by this, so another account never sees the
+  // previous one's.
+  moderationAccountProvider.overrideWith((ref) {
+    final session = ref.watch(authSessionProvider);
+    return session is SignedIn ? session.principal.accountId : null;
+  }),
   boardApiProvider.overrideWith((ref) {
     // a new BoardApi when the gate closes re-reads the config that a gate refused
     ref.watch(_gatesClearProvider);

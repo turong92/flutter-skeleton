@@ -53,6 +53,7 @@
   "contactSent": "문의를 받았어요",
   "contactSentReply": "적어 주신 이메일로 답장을 드릴게요.",
   "contactSentNoReply": "이메일을 적지 않아 답장은 드릴 수 없어요.",
+  "blockedUsersTitle": "차단한 사람",
   "boardTitle": "게시판",
   "postTitle": "글",
   "newPost": "새 글",

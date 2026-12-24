@@ -23,6 +23,7 @@ import 'screens/inquiry_screen.dart';
 import 'screens/login_id_screen.dart';
 import 'screens/login_screen.dart';
 import 'screens/magic_link_screen.dart';
+import 'screens/moderation_screens.dart';
 import 'screens/nickname_screen.dart';
 import 'screens/notifications_screens.dart';
 import 'screens/reset_password_screen.dart';
@@ -274,6 +275,10 @@ final routerProvider = Provider<GoRouter>((ref) {
                   GoRoute(
                     path: 'contact',
                     builder: (context, state) => const InquiryScreen(),
+                  ),
+                  GoRoute(
+                    path: 'blocked',
+                    builder: (context, state) => const BlockedUsersScreen(),
                   ),
                 ],
               ),

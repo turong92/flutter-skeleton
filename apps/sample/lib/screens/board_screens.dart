@@ -10,6 +10,7 @@ import '../l10n/l10n.dart';
 import '../config.dart';
 import '../email_gate.dart';
 import 'email_screen.dart';
+import 'moderation_screens.dart';
 
 /// The posts of the board. The push prompt sits on top: it only appears when
 /// push can work and the person has not been asked yet.
@@ -98,6 +99,9 @@ class PostDetailScreen extends ConsumerWidget {
               onEdit: (post) =>
                   context.push('/board/${post.id}/edit', extra: post),
               onDeleted: () => context.go('/board'),
+              postActions: (context, post) => BoardModerationMenu(post: post),
+              commentActions: (context, post, comment) =>
+                  BoardModerationMenu(post: post, comment: comment),
               attachmentBuilder: (context, photo) => _PostPhoto(
                 key: ValueKey(photo.key),
                 postId: postId,

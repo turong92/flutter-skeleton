@@ -155,6 +155,8 @@ void main() {
       expect(backend.sseRequests, 1);
 
       await _openTab(tester, 'Settings');
+      await tester.ensureVisible(find.text('Sign out'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Sign out'));
       await tester.pumpAndSettle();
       await tester.pump(const Duration(minutes: 2));
@@ -175,6 +177,8 @@ void main() {
     expect(find.text('row of acc_user'), findsOneWidget);
 
     await _openTab(tester, 'Settings');
+    await tester.ensureVisible(find.text('Sign out'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Sign out'));
     await tester.pumpAndSettle();
     backend.who = 'acc_other';

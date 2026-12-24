@@ -53,8 +53,8 @@ expect_exit 2 "a target inside the repo" bash "$SCRIPT" "$SRC/stamped-inside" ac
 [ ! -e "$TMP/x1" ] && pass "a refused call creates nothing" || fail "$TMP/x1 exists"
 
 # workspace-wide pub get + analyze of a stamped project, then the tests of its app;
-# with "all" the tests of every package too. The packages come along unchanged but
-# for the prefix (ci.yml tests them), so one stamp with another prefix is enough.
+# with "all" the tests of every package too. The packages come along unchanged
+# (ci.yml tests them), so the stamp with the most packages is enough.
 verify() { # verify <dir> <app> [all]
   local dir="$1" app="$2" tests="${3:-app}"
   ( cd "$dir" && flutter pub get ) >"$TMP/log" 2>&1 && pass "flutter pub get" || { fail "flutter pub get: $(tail -5 "$TMP/log")"; return; }
@@ -93,7 +93,7 @@ check "the package is shop_auth, the folder stays packages/auth" grep -q '^name:
 check "applicationId is com.shop.shop_app" grep -q 'applicationId = "com.shop.shop_app"' "$P2/apps/shop_app/android/app/build.gradle.kts"
 check "imports use the prefix" grep -q "package:shop_auth/shop_auth.dart" "$P2/apps/shop_app/lib/main.dart"
 [ -z "$(leftovers "$P2" 'skeleton_')" ] && pass "no skeleton_ left" || fail "skeleton_ left in: $(leftovers "$P2" 'skeleton_')"
-verify "$P2" shop_app all
+verify "$P2" shop_app
 
 echo "== 4. --packages board,storage,push,notifications,realtime,iap,i18n,ads,social-login-google,social-login-apple,social-login-kakao,social-login-naver"
 P3="$TMP/shop2"
@@ -106,7 +106,7 @@ check "the four are kept, apps/sample is gone" test -d "$P3/packages/board" -a -
 check "the workspace lists the four and not the sample" bash -c "grep -q '  - packages/board' '$P3/pubspec.yaml' && grep -q '  - packages/push' '$P3/pubspec.yaml' && grep -q '  - packages/notifications' '$P3/pubspec.yaml' && grep -q '  - packages/realtime' '$P3/pubspec.yaml' && ! grep -q 'apps/sample' '$P3/pubspec.yaml'"
 check "the CI file builds only the app" bash -c "! grep -q 'apps/sample' '$P3/.github/workflows/ci.yml'"
 check "ads and iap together bring the ad removal" bash -c "D='$P3/apps/shop_app' && [ -f \$D/lib/ads_removal.dart ] && grep -q adsRemovedProvider \$D/lib/wiring.dart && grep -q ADS_REMOVAL_ITEM_TYPE \$D/lib/config.dart"
-verify "$P3" shop_app
+verify "$P3" shop_app all
 
 echo "== 5. --packages ads (without iap)"
 P4="$TMP/shop3"

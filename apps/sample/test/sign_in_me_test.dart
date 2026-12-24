@@ -87,6 +87,11 @@ void main() {
   Future<void> signIn(String id) async {
     session.set(SignedIn(Principal(accountId: id)));
     await settle();
+    // A busy machine needs longer than one turn for the answer.
+    for (var i = 0; i < 100 && server.wait == null; i++) {
+      if (!container.read(signInMeProvider).isLoading) break;
+      await settle();
+    }
   }
 
   ({bool loginId, bool email, bool nickname}) gates() => (

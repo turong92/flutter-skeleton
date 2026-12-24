@@ -376,7 +376,7 @@ void main() {
           isNot(
             contains(
               RegExp(
-                'board|storage|Board|otification|ealtime|(?<!context\\.)push|Push|irebase|iap|Iap|i18n|LanguageMenu|localeProvider|ocial|akao|aver|NidThirdParty|skeleton_ads|AdBanner|AdUnitIds|AdsPrivacy|AdsLabels|adsController|adsSdk|adsBanner|FakeAdsSdk|skeleton_audio|AudioSettings|audioSettings|AudioLabels|skeleton_app_control|AppControl|appControl|nquir|contactTitle',
+                'board|storage|Board|otification|ealtime|(?<!context\\.)push|Push|irebase|iap|Iap|i18n|LanguageMenu|localeProvider|ocial|akao|aver|NidThirdParty|skeleton_ads|AdBanner|AdUnitIds|AdsPrivacy|AdsLabels|adsController|adsSdk|adsBanner|FakeAdsSdk|skeleton_audio|AudioSettings|audioSettings|AudioLabels|skeleton_app_control|AppControl|appControl|nquir|contactTitle|oderation|lockedUsers',
               ),
             ),
           ),
@@ -451,6 +451,54 @@ void main() {
         }
       },
     );
+
+    group('reports and blocks come only with board and moderation', () {
+      const places = {
+        'pubspec.yaml': 'skeleton_moderation: any',
+        'lib/wiring.dart': 'moderationApiProvider',
+        'lib/router.dart': "path: '/settings/blocked'",
+        'lib/screens/me_screen.dart': "context.push('/settings/blocked')",
+        'lib/screens/board_screens.dart': 'BoardModerationMenu',
+      };
+
+      test('both', () {
+        final kept = {'board', 'moderation'};
+        for (final MapEntry(key: rel, value: text) in places.entries) {
+          expect(stamped(rel, kept), contains(text), reason: rel);
+        }
+        expect(fileFeatures(starter('lib/screens/moderation_screens.dart')), [
+          'board',
+          'moderation',
+        ]);
+        for (final lang in ['ko', 'en']) {
+          final arb = starter('lib/l10n/app_$lang.arb');
+          expect(pruneFeatureArb(arb, kept), contains('blockedUsersTitle'));
+        }
+      });
+
+      for (final only in ['board', 'moderation']) {
+        test('$only alone has none of it', () {
+          for (final rel in places.keys) {
+            // The board screens are not copied without the board.
+            if (only == 'moderation' && rel.endsWith('board_screens.dart')) {
+              continue;
+            }
+            expect(
+              stamped(rel, {only}),
+              isNot(contains(RegExp('oderation|lockedUsers|settings/blocked'))),
+              reason: rel,
+            );
+          }
+          for (final lang in ['ko', 'en']) {
+            final arb = starter('lib/l10n/app_$lang.arb');
+            expect(
+              pruneFeatureArb(arb, {only}),
+              isNot(contains('blockedUsersTitle')),
+            );
+          }
+        });
+      }
+    });
 
     test('picking board gives the screens, the routes and the entry, not the photo field', () {
       final kept = {'board'};

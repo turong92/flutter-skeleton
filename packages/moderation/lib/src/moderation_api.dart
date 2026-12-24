@@ -25,6 +25,11 @@ abstract final class ModerationErrorCodes {
   /// A guest or somebody who left: there is no account to block.
   static const noAuthor = 'USER_BLOCK.NO_AUTHOR';
   static const blockLimit = 'USER_BLOCK.LIMIT_REACHED';
+
+  /// A server may take nothing from an account that has no email address or no
+  /// login id yet (the gates of the sample server).
+  static const emailRequired = 'ACCOUNT.EMAIL_REQUIRED';
+  static const loginIdRequired = 'ACCOUNT.LOGIN_ID_REQUIRED';
 }
 
 /// Why a call did not go through, as far as the person needs to know.
@@ -36,6 +41,8 @@ enum ModerationProblem {
   noAuthor,
   blockLimit,
   tooMany,
+  emailRequired,
+  loginIdRequired,
   offline,
   other;
 
@@ -50,6 +57,8 @@ ModerationProblem moderationProblem(Object error) {
     ModerationErrorCodes.selfBlock => ModerationProblem.own,
     ModerationErrorCodes.noAuthor => ModerationProblem.noAuthor,
     ModerationErrorCodes.blockLimit => ModerationProblem.blockLimit,
+    ModerationErrorCodes.emailRequired => ModerationProblem.emailRequired,
+    ModerationErrorCodes.loginIdRequired => ModerationProblem.loginIdRequired,
     ClientErrorCodes.networkError => ModerationProblem.offline,
     _ => switch (error.status) {
       404 => ModerationProblem.gone,

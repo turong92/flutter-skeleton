@@ -85,6 +85,7 @@ Future<bool> reportContent(
     title: labels.reported,
     description: labels.blockAfterReport,
     cancelLabel: labels.notNow,
+    goneText: labels.errorGoneAfterReport,
   );
 }
 
@@ -109,6 +110,7 @@ Future<bool> _block(
   required String title,
   required String description,
   required String cancelLabel,
+  String? goneText,
 }) async {
   final container = ProviderScope.containerOf(context, listen: false);
   final done = await askUntilDone(
@@ -118,6 +120,9 @@ Future<bool> _block(
     description: description,
     confirmLabel: labels.blockConfirm,
     cancelLabel: cancelLabel,
+    // Under the thanks for a report, a failure would read as one of the report.
+    failedTitle: labels.blockTitle,
+    goneText: goneText,
     work: () => container.read(moderationApiProvider).block(target),
   );
   if (!done) return false;
@@ -127,7 +132,9 @@ Future<bool> _block(
 }
 
 /// The confirm dialog around [work]. A failure that may pass brings it back
-/// with the reason and a "try again"; any other is told in a snack bar.
+/// with the reason and a "try again", under [failedTitle] when there is one;
+/// any other is told in a snack bar. [goneText] is said instead of the usual
+/// words when the target is not there any more.
 Future<bool> askUntilDone(
   BuildContext context,
   ModerationLabels labels, {
@@ -137,7 +144,10 @@ Future<bool> askUntilDone(
   required String cancelLabel,
   required Future<void> Function() work,
   ConfirmTone tone = ConfirmTone.danger,
+  String? failedTitle,
+  String? goneText,
 }) async {
+  var heading = title;
   var text = description;
   var confirm = confirmLabel;
   while (true) {
@@ -145,7 +155,7 @@ Future<bool> askUntilDone(
     try {
       return await showConfirmDialog(
         context,
-        title: title,
+        title: heading,
         description: text,
         confirmLabel: confirm,
         cancelLabel: cancelLabel,
@@ -157,11 +167,15 @@ Future<bool> askUntilDone(
       problem = moderationProblem(error);
     }
     if (!context.mounted) return false;
+    final reason = problem == ModerationProblem.gone && goneText != null
+        ? goneText
+        : labels.problemText(problem);
     if (!problem.retryable) {
-      _say(context, labels.problemText(problem));
+      _say(context, reason);
       return false;
     }
-    text = labels.problemText(problem);
+    heading = failedTitle ?? title;
+    text = reason;
     confirm = labels.retry;
   }
 }

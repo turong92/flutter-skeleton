@@ -44,6 +44,9 @@ class BlockedUsersNotifier extends AsyncNotifier<BlockedUsersState> {
 
   static const _size = 20;
 
+  /// A row was taken away since the last page was asked for.
+  var _taken = false;
+
   @override
   Future<BlockedUsersState> build() async {
     final page = await ref.read(moderationApiProvider).blocked(size: _size);
@@ -63,13 +66,17 @@ class BlockedUsersNotifier extends AsyncNotifier<BlockedUsersState> {
       BlockedUsersState(items: before.items, hasNext: true, loadingMore: true),
     );
     try {
-      // From the number of rows, not a page counter: a row that was taken away
-      // moves the ones after it to an earlier page.
-      final page = await ref
-          .read(moderationApiProvider)
-          .blocked(page: before.items.length ~/ _size, size: _size);
-      if (!mine.mounted) return;
-      // A row may have been taken away while the page was on its way.
+      Page<BlockedUser> page;
+      do {
+        _taken = false;
+        // From the number of rows, not a page counter: a row that was taken
+        // away moves the ones after it to an earlier page. For the same reason
+        // the page is asked for again when that happened on its way.
+        page = await ref
+            .read(moderationApiProvider)
+            .blocked(page: state.value!.items.length ~/ _size, size: _size);
+        if (!mine.mounted) return;
+      } while (_taken);
       final items = state.value!.items;
       final seen = {for (final item in items) item.id};
       state = AsyncData(
@@ -98,6 +105,7 @@ class BlockedUsersNotifier extends AsyncNotifier<BlockedUsersState> {
   void removed(String id) {
     final before = state.value;
     if (before == null) return;
+    _taken = true;
     final items = [
       for (final item in before.items)
         if (item.id != id) item,

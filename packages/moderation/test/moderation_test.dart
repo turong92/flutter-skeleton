@@ -232,6 +232,75 @@ void main() {
     expect(blocked, 0);
   });
 
+  testWidgets(
+    'a block that fails after a report does not read as a report that '
+    'failed, and names another way when the thing is gone',
+    (tester) async {
+      await pump(tester, menu());
+      await choose(tester, 'Report');
+      await tester.tap(find.text('Other'));
+      await tester.pump();
+      await tester.tap(find.byKey(ReportSheet.submitKey));
+      await tester.pumpAndSettle();
+
+      server.respond = (_) => _error(500, 'COMMON.INTERNAL');
+      await tester.tap(find.text('Block'));
+      await tester.pumpAndSettle();
+      expect(find.text('We got your report'), findsNothing);
+      expect(find.text('Block this person?'), findsOneWidget);
+
+      server.respond = (_) => _error(404, 'COMMON.NOT_FOUND');
+      await tester.tap(find.text('Try again'));
+      await tester.pumpAndSettle();
+      expect(find.byType(AlertDialog), findsNothing);
+      expect(
+        find.textContaining('another post or comment of theirs'),
+        findsOneWidget,
+      );
+      expect(blocked, 0);
+    },
+  );
+
+  test('an account the server lets write nothing yet is told what is missing, '
+      'with no second try', () {
+    for (final (code, words) in [
+      ('ACCOUNT.EMAIL_REQUIRED', 'Add an email address'),
+      ('ACCOUNT.LOGIN_ID_REQUIRED', 'Choose a login ID'),
+    ]) {
+      final problem = moderationProblem(
+        ApiRequestError(ApiError(code: code, title: 'x', status: 403)),
+      );
+      expect(problem.retryable, isFalse);
+      expect(const ModerationLabels().problemText(problem), contains(words));
+    }
+  });
+
+  testWidgets('a report that goes through under another page closes the sheet '
+      'and not that page', (tester) async {
+    await pump(tester, menu(canBlock: false));
+    await choose(tester, 'Report');
+    await tester.tap(find.text('Other'));
+    await tester.pump();
+    server.hold = Completer();
+    await tester.tap(find.byKey(ReportSheet.submitKey));
+    await tester.pump();
+    unawaited(
+      tester
+          .state<NavigatorState>(find.byType(Navigator).first)
+          .push(
+            MaterialPageRoute<void>(
+              builder: (_) => const Scaffold(body: Text('a push message')),
+            ),
+          ),
+    );
+    await tester.pump(const Duration(seconds: 1));
+    server.hold!.complete();
+    server.hold = null;
+    await tester.pumpAndSettle();
+    expect(find.text('a push message'), findsOneWidget);
+    expect(find.byType(ReportSheet, skipOffstage: false), findsNothing);
+  });
+
   testWidgets('signed out, the menu leads to the sign-in and calls nothing', (
     tester,
   ) async {
@@ -311,4 +380,33 @@ void main() {
       expect(find.text('Load more'), findsNothing);
     },
   );
+
+  testWidgets('a block taken back while the next page is on its way hides '
+      'nobody', (tester) async {
+    tester.view.physicalSize = const Size(800, 6000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    server.rows = [for (var i = 1; i <= 45; i++) _row(i, 'P$i')];
+    await pump(tester, list());
+    await tester.tap(find.text('Load more'));
+    await tester.pumpAndSettle();
+
+    server.hold = Completer();
+    await tester.tap(find.text('Load more'));
+    await tester.pump();
+    // the server took the row away before it read the page
+    server.rows.removeAt(0);
+    container.read(blockedUsersProvider('ann').notifier).removed('b1');
+    server.hold!.complete();
+    server.hold = null;
+    await tester.pumpAndSettle();
+    if (find.text('Load more').evaluate().isNotEmpty) {
+      await tester.tap(find.text('Load more'));
+      await tester.pumpAndSettle();
+    }
+    expect(find.text('Load more'), findsNothing);
+    for (var i = 2; i <= 45; i++) {
+      expect(find.text('P$i'), findsOneWidget);
+    }
+  });
 }

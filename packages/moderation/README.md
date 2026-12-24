@@ -1,6 +1,6 @@
 # skeleton_moderation
 
-Report what somebody wrote and block its author, for the kotlin-skeleton `moderation` (reports) and `user-block` modules. Flutter + Riverpod 3. Web counterpart: react-skeleton `@skeleton/moderation`. Knows nothing of the board or of `auth`: a target is a `kind` and an `id`, and the app gives it the `ApiClient` and the account id. The app stores ask for both (App Store review guideline 1.2) of an app that shows what users write.
+Report what somebody wrote and block its author, for the kotlin-skeleton `moderation` (reports) and `user-block` modules. Flutter + Riverpod 3. No web counterpart yet: react-skeleton `@skeleton/moderation` has the operators' screens only. Knows nothing of the board or of `auth`: a target is a `kind` and an `id`, and the app gives it the `ApiClient` and the account id. The app stores ask for both (App Store review guideline 1.2) of an app that shows what users write.
 
 ```dart
 moderationApiProvider.overrideWith((ref) => ModerationApi(ref.watch(apiClientProvider))),
@@ -35,7 +35,7 @@ BlockedUsersView(onUnblocked: () => container.invalidate(boardPostListProvider))
 What it guards
 - One tap is one request: the sheet and the dialogs are locked while a call is out and cannot be closed under it.
 - After a report the person is asked once whether to block the author too; "not now" is the end of it.
-- A failure says why. One that may pass (no connection, a server error) can be sent again from the same place with the words kept; one that stays (own content, a guest, the limit of blocks) is told and left.
+- A failure says why. One that may pass (no connection, a server error) can be sent again from the same place with the words kept; one that stays (own content, a guest, the limit of blocks, an account without the email address or login id the server asks for) is told and left.
 - The block list is keyed by the account: another account on the same phone never sees the one before.
 - `onBlocked` and `onUnblocked` are also called when the person left the screen meanwhile. Do not use a `BuildContext` in them without `mounted`.
 

@@ -44,12 +44,15 @@ class ModerationLabels {
     this.unblockDescription = 'You will see their posts and comments again.',
     this.errorOwn = 'This is your own.',
     this.errorGone = 'This is not there any more.',
+    this.errorGoneAfterReport = 'This is no longer shown, so its author cannot be blocked from here. Use another post or comment of theirs.',
     this.errorNoAuthor =
         'This cannot be blocked: the author is a guest or has left.',
     this.errorBlockLimit =
         'You cannot block more people. Unblock someone in the settings first.',
     this.errorTooMany =
         'You have sent a lot of reports. Please try again a little later.',
+    this.errorEmailRequired = 'Add an email address to your account first.',
+    this.errorLoginIdRequired = 'Choose a login ID for your account first.',
     this.errorOffline = 'No connection. Check the network and try again.',
     this.errorOther = 'That did not work. Please try again.',
   });
@@ -97,9 +100,13 @@ class ModerationLabels {
         unblockDescription: '이 사람의 글과 댓글이 다시 보여요.',
         errorOwn: '내가 쓴 것이에요.',
         errorGone: '지금은 없는 글이나 댓글이에요.',
+        errorGoneAfterReport:
+            '지금은 볼 수 없는 글이나 댓글이라 여기서는 차단할 수 없어요. 이 사람의 다른 글이나 댓글에서 차단해 주세요.',
         errorNoAuthor: '비회원이거나 탈퇴한 사람이라 차단할 수 없어요.',
         errorBlockLimit: '더 차단할 수 없어요. 설정에서 다른 사람의 차단을 먼저 풀어 주세요.',
         errorTooMany: '신고가 너무 잦아요. 잠시 뒤에 다시 해 주세요.',
+        errorEmailRequired: '먼저 계정에 이메일 주소를 추가해 주세요.',
+        errorLoginIdRequired: '먼저 계정의 아이디를 정해 주세요.',
         errorOffline: '연결이 안 돼요. 네트워크를 확인하고 다시 시도해 주세요.',
         errorOther: '처리하지 못했어요. 다시 시도해 주세요.',
       );
@@ -152,9 +159,15 @@ class ModerationLabels {
   final String unblockDescription;
   final String errorOwn;
   final String errorGone;
+
+  /// Instead of [errorGone] when the block offered after a report finds the
+  /// thing hidden or deleted.
+  final String errorGoneAfterReport;
   final String errorNoAuthor;
   final String errorBlockLimit;
   final String errorTooMany;
+  final String errorEmailRequired;
+  final String errorLoginIdRequired;
   final String errorOffline;
   final String errorOther;
 
@@ -173,6 +186,8 @@ class ModerationLabels {
     ModerationProblem.noAuthor => errorNoAuthor,
     ModerationProblem.blockLimit => errorBlockLimit,
     ModerationProblem.tooMany => errorTooMany,
+    ModerationProblem.emailRequired => errorEmailRequired,
+    ModerationProblem.loginIdRequired => errorLoginIdRequired,
     ModerationProblem.offline => errorOffline,
     ModerationProblem.other => errorOther,
   };

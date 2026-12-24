@@ -82,7 +82,18 @@ class _ReportSheetState extends ConsumerState<ReportSheet> {
       });
       return;
     }
-    if (mounted) Navigator.pop(context, true);
+    if (mounted) _closeSent();
+  }
+
+  /// Closes the sheet, not a page that was opened over it meanwhile.
+  void _closeSent() {
+    final route = ModalRoute.of(context);
+    if (route == null || !route.isActive) return;
+    if (route.isCurrent) {
+      Navigator.pop(context, true);
+    } else {
+      Navigator.removeRoute(context, route, true);
+    }
   }
 
   @override
@@ -140,6 +151,7 @@ class _ReportSheetState extends ConsumerState<ReportSheet> {
                         setState(() {
                           _reason = reason;
                           _reasonMissing = false;
+                          _problem = null;
                         });
                       },
                     ),
@@ -155,7 +167,8 @@ class _ReportSheetState extends ConsumerState<ReportSheet> {
               maxLines: 6,
               keyboardType: TextInputType.multiline,
               textCapitalization: TextCapitalization.sentences,
-              onChanged: (_) => setState(() {}),
+              // The failure was about the report as it was.
+              onChanged: (_) => setState(() => _problem = null),
               decoration: InputDecoration(
                 labelText: labels.note,
                 alignLabelWithHint: true,

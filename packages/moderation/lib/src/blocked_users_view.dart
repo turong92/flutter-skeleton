@@ -133,38 +133,50 @@ class _Row extends StatelessWidget {
     final theme = Theme.of(context);
     final date = MaterialLocalizations.of(context)
         .formatShortDate(user.createdAt.toLocal());
+    final name = labels.userName(user);
+    final who = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(name, style: theme.textTheme.bodyLarge),
+        Text(
+          labels.blockedOn(date),
+          style: theme.textTheme.bodySmall?.copyWith(
+            color: theme.colorScheme.onSurfaceVariant,
+          ),
+        ),
+      ],
+    );
+    // Read out with the name: the button of every row says the same.
+    final button = MergeSemantics(
+      child: Semantics(
+        label: name,
+        child: Button(
+          label: labels.unblock,
+          variant: ButtonVariant.secondary,
+          size: ButtonSize.sm,
+          onPressed: onUnblock,
+        ),
+      ),
+    );
     return Padding(
       padding: const EdgeInsets.symmetric(
         horizontal: SkeletonSpace.md,
         vertical: SkeletonSpace.sm,
       ),
-      // The button goes under the name where large text leaves no room.
-      child: Wrap(
-        alignment: WrapAlignment.spaceBetween,
-        crossAxisAlignment: WrapCrossAlignment.center,
-        spacing: SkeletonSpace.md,
-        runSpacing: SkeletonSpace.xs,
-        children: [
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(labels.userName(user), style: theme.textTheme.bodyLarge),
-              Text(
-                labels.blockedOn(date),
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
-                ),
-              ),
-            ],
-          ),
-          Button(
-            label: labels.unblock,
-            variant: ButtonVariant.secondary,
-            size: ButtonSize.sm,
-            onPressed: onUnblock,
-          ),
-        ],
-      ),
+      // Beside a long name too; under it only where large text leaves no room.
+      child: MediaQuery.textScalerOf(context).scale(1) > 1.5
+          ? Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: SkeletonSpace.xs,
+              children: [who, button],
+            )
+          : Row(
+              spacing: SkeletonSpace.md,
+              children: [
+                Expanded(child: who),
+                button,
+              ],
+            ),
     );
   }
 }

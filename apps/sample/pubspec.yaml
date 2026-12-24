@@ -25,6 +25,7 @@ dependencies:
   skeleton_board: any # workspace sibling
   skeleton_i18n: any # workspace sibling
   skeleton_iap: any # workspace sibling
+  skeleton_inquiry: any # workspace sibling
   skeleton_legal: any # workspace sibling
   skeleton_notifications: any # workspace sibling
   skeleton_push: any # workspace sibling

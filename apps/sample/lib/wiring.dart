@@ -4,6 +4,7 @@ import 'package:skeleton_ads/skeleton_ads.dart';
 import 'package:skeleton_auth/skeleton_auth.dart';
 import 'package:skeleton_board/skeleton_board.dart';
 import 'package:skeleton_iap/skeleton_iap.dart';
+import 'package:skeleton_inquiry/skeleton_inquiry.dart';
 import 'package:skeleton_legal/skeleton_legal.dart';
 import 'package:skeleton_notifications/skeleton_notifications.dart';
 import 'package:skeleton_push/advertising.dart';
@@ -32,6 +33,9 @@ final _gatesClearProvider = Provider<bool>(
 final sampleWiring = <Override>[
   legalApiProvider.overrideWith(
     (ref) => LegalApi(ref.watch(apiClientProvider)),
+  ),
+  inquiryApiProvider.overrideWith(
+    (ref) => InquiryApi(ref.watch(apiClientProvider)),
   ),
   boardApiProvider.overrideWith((ref) {
     // a new BoardApi when the gate closes re-reads the config that a gate refused

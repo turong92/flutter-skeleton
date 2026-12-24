@@ -46,6 +46,10 @@ class SettingsScreen extends ConsumerWidget {
                 label: context.l10n.accountSettings,
                 onTap: () => context.go('/account'),
               ),
+              SettingsRow(
+                label: context.l10n.contactTitle,
+                onTap: () => context.go('/settings/contact'),
+              ),
             ],
           ),
           Padding(

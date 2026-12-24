@@ -19,6 +19,7 @@ import 'screens/deletion_pending_screen.dart';
 import 'screens/email_screen.dart';
 import 'screens/forgot_login_id_screen.dart';
 import 'screens/forgot_password_screen.dart';
+import 'screens/inquiry_screen.dart';
 import 'screens/login_id_screen.dart';
 import 'screens/login_screen.dart';
 import 'screens/magic_link_screen.dart';
@@ -269,6 +270,10 @@ final routerProvider = Provider<GoRouter>((ref) {
                     path: 'notifications',
                     builder: (context, state) =>
                         const NotificationSettingsScreen(),
+                  ),
+                  GoRoute(
+                    path: 'contact',
+                    builder: (context, state) => const InquiryScreen(),
                   ),
                 ],
               ),

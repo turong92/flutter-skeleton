@@ -15,6 +15,7 @@ import 'package:skeleton_api_client/testing.dart';
 import 'package:skeleton_auth/skeleton_auth.dart';
 import 'package:skeleton_board/skeleton_board.dart';
 import 'package:skeleton_iap/skeleton_iap.dart';
+import 'package:skeleton_inquiry/skeleton_inquiry.dart';
 import 'package:skeleton_legal/skeleton_legal.dart';
 import 'package:skeleton_push/skeleton_push.dart';
 import 'package:skeleton_push/testing.dart';
@@ -186,6 +187,11 @@ class _Backend {
         return _loginResponse();
       case ('GET', '/auth/me'):
         return FakeAdapter.json(200, {'value': _principal, 'meta': _meta});
+      case ('POST', '/inquiries'):
+        return FakeAdapter.json(202, {
+          'value': {'status': 'RECEIVED'},
+          'meta': _meta,
+        });
       case ('POST', '/auth/logout'):
         return FakeAdapter.empty(204);
       case ('GET', '/author-profiles'):
@@ -756,6 +762,42 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Reward received: 5 coin'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    "a message from the settings goes out with the account's address",
+    (tester) async {
+      final backend = _Backend();
+      await tester.pumpWidget(_app(backend));
+      await _signIn(tester);
+      await tester.tap(find.text('Settings'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Contact us'));
+      await tester.pumpAndSettle();
+
+      await tester.enterText(
+        find.byKey(ContactForm.bodyKey),
+        'I cannot find the export button.',
+      );
+      await tester.ensureVisible(find.byKey(ContactForm.submitKey));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(ContactForm.submitKey));
+      await tester.pumpAndSettle();
+
+      final sent = backend.adapter.requests.singleWhere(
+        (r) => r.path == '/inquiries',
+      );
+      expect(sent.data, {
+        'kind': 'QUESTION',
+        'body': 'I cannot find the export button.',
+        'lang': 'en',
+        'replyEmail': 'user@example.com',
+        'context': 'screen:settings',
+      });
+      expect(sent.headers['Authorization'], 'Bearer access-1');
+      expect(find.text('We will reply to the email you left.'), findsOneWidget);
+      expect(find.byType(ContactForm), findsNothing);
     },
   );
 

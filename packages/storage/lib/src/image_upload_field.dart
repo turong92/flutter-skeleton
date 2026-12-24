@@ -1,4 +1,5 @@
 import 'dart:typed_data';
+import 'dart:ui' as ui;
 
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
@@ -64,6 +65,27 @@ class ImageUploadField extends StatefulWidget {
   State<ImageUploadField> createState() => _ImageUploadFieldState();
 }
 
+/// A small upright PNG of the photo. The tiles keep this and not the file: ten
+/// photos of a camera would stay in memory until the screen closes.
+Future<Uint8List> _previewOf(UploadFile file) async {
+  final codec = await ui.instantiateImageCodec(
+    await file.readAsBytes(),
+    targetWidth: 256,
+    allowUpscaling: false,
+  );
+  try {
+    final image = (await codec.getNextFrame()).image;
+    try {
+      final png = await image.toByteData(format: ui.ImageByteFormat.png);
+      return png!.buffer.asUint8List();
+    } finally {
+      image.dispose();
+    }
+  } finally {
+    codec.dispose();
+  }
+}
+
 class _Upload {
   _Upload(this.id, this.file);
 
@@ -71,8 +93,9 @@ class _Upload {
   final UploadFile file;
   final cancel = CancelToken();
 
-  /// Read once: a tile that rebuilds must not read the file again.
-  late final Future<Uint8List> bytes = file.readAsBytes();
+  /// Made once: a tile that rebuilds must not read the file again. It can fail
+  /// before a tile listens; the tile still gets the error and shows it.
+  late final Future<Uint8List> preview = _previewOf(file)..ignore();
   double fraction = 0;
   String? problem;
 }
@@ -130,7 +153,7 @@ class _ImageUploadFieldState extends State<ImageUploadField> {
           if (!mounted) return;
           setState(() {
             _uploads.remove(upload);
-            _local[result.key] = upload.bytes;
+            _local[result.key] = upload.preview;
           });
           _latest = [..._latest, result.key];
           widget.onChanged(_latest);
@@ -202,7 +225,7 @@ class _ImageUploadFieldState extends State<ImageUploadField> {
                 for (final key in widget.value)
                   _Tile(
                     key: ValueKey('photo-$key'),
-                    bytes: _local[key],
+                    preview: _local[key],
                     fallback: widget.keyPreview?.call(context, key),
                     removeLabel: labels.remove,
                     onRemove: () => _removeKey(key),
@@ -210,7 +233,7 @@ class _ImageUploadFieldState extends State<ImageUploadField> {
                 for (final upload in _uploads)
                   _Tile(
                     key: ValueKey('photo-upload-${upload.id}'),
-                    bytes: upload.bytes,
+                    preview: upload.preview,
                     fraction: upload.problem == null ? upload.fraction : null,
                     problem: upload.problem,
                     removeLabel: labels.remove,
@@ -237,7 +260,7 @@ class _Tile extends StatelessWidget {
     super.key,
     required this.removeLabel,
     required this.onRemove,
-    this.bytes,
+    this.preview,
     this.fallback,
     this.fraction,
     this.problem,
@@ -245,7 +268,7 @@ class _Tile extends StatelessWidget {
 
   static const _size = 96.0;
 
-  final Future<Uint8List>? bytes;
+  final Future<Uint8List>? preview;
   final Widget? fallback;
   final double? fraction;
   final String? problem;
@@ -305,7 +328,7 @@ class _Tile extends StatelessWidget {
   }
 
   Widget _preview(ColorScheme scheme) {
-    final f = bytes;
+    final f = preview;
     if (f == null) {
       return fallback ??
           ColoredBox(
@@ -316,19 +339,17 @@ class _Tile extends StatelessWidget {
     return FutureBuilder(
       future: f,
       builder: (context, snapshot) {
+        if (snapshot.hasError) {
+          return ColoredBox(
+            color: scheme.surfaceContainerHighest,
+            child: const Center(child: Icon(Icons.broken_image_outlined)),
+          );
+        }
         final data = snapshot.data;
         if (data == null) {
           return ColoredBox(color: scheme.surfaceContainerHighest);
         }
-        return Image.memory(
-          data,
-          fit: BoxFit.cover,
-          cacheWidth: 256,
-          errorBuilder: (context, error, stack) => ColoredBox(
-            color: scheme.surfaceContainerHighest,
-            child: const Center(child: Icon(Icons.broken_image_outlined)),
-          ),
-        );
+        return Image.memory(data, fit: BoxFit.cover);
       },
     );
   }

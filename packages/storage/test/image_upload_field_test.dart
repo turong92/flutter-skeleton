@@ -1,4 +1,5 @@
 import 'dart:typed_data';
+import 'dart:ui' show ImageByteFormat;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -45,6 +46,16 @@ Future<List<String>> pumpField(
 MemoryUpload photo(String name, [int size = 100]) =>
     MemoryUpload(name, 'image/png', Uint8List(size));
 
+/// Pictures are decoded outside the fake clock: gives them the time.
+Future<void> decodePictures(WidgetTester tester) async {
+  for (var i = 0; i < 10; i++) {
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 20)),
+    );
+    await tester.pump();
+  }
+}
+
 void main() {
   testWidgets(
     'a picked photo is uploaded and its key is handed to the parent',
@@ -60,6 +71,68 @@ void main() {
       expect(find.byKey(const ValueKey('photo-remove')), findsNWidgets(2));
     },
   );
+
+  testWidgets('an uploaded photo is kept as a small preview, not as the file', (
+    tester,
+  ) async {
+    final png = await tester.runAsync(() async {
+      final image = await createTestImage(width: 1024, height: 768);
+      final data = await image.toByteData(format: ImageByteFormat.png);
+      return data!.buffer.asUint8List();
+    });
+    final server = FakeStorage();
+    await pumpField(
+      tester,
+      server,
+      picks: [MemoryUpload('a.png', 'image/png', png!)],
+    );
+    await decodePictures(tester);
+
+    final tile = find.byKey(const ValueKey('photo-u/1/a.png'));
+    final drawn = tester.widget<Image>(
+      find.descendant(of: tile, matching: find.byType(Image)),
+    );
+    final kept = (drawn.image as MemoryImage).bytes;
+    expect(kept, isNot(same(png)));
+    final size = await tester.runAsync(() async {
+      final image = await decodeImageFromList(kept);
+      return (image.width, image.height);
+    });
+    expect(size, (256, 192));
+    expect(server.putBodies.single, png, reason: 'the whole file is sent');
+  });
+
+  testWidgets('a photo that cannot be decoded shows the broken picture', (
+    tester,
+  ) async {
+    await pumpField(tester, FakeStorage(), picks: [photo('a.png')]);
+    await decodePictures(tester);
+
+    expect(find.byIcon(Icons.broken_image_outlined), findsOneWidget);
+  });
+
+  testWidgets('after a failed upload the same photo can be sent again whole', (
+    tester,
+  ) async {
+    final server = FakeStorage()..putStatus = 500;
+    final picked = MemoryUpload(
+      'a.png',
+      'image/png',
+      Uint8List.fromList([for (var i = 0; i < 100; i++) i]),
+    );
+    await pumpField(tester, server, picks: [picked]);
+    expect(find.text(const ImageUploadLabels().failed), findsOneWidget);
+
+    server.putStatus = 200;
+    await tester.tap(find.byKey(const ValueKey('photo-add')));
+    await tester.pumpAndSettle();
+
+    final field = tester.widget<ImageUploadField>(
+      find.byType(ImageUploadField),
+    );
+    expect(field.value, ['u/1/a.png']);
+    expect(server.putBodies.last, picked.bytes);
+  });
 
   testWidgets('removing a photo takes its key out', (tester) async {
     final server = FakeStorage();

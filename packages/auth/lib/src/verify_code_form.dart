@@ -1,7 +1,4 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:skeleton_api_client/skeleton_api_client.dart';
 
@@ -110,7 +107,6 @@ class _VerifyCodeFormState extends ConsumerState<VerifyCodeForm> {
   final _displayName = TextEditingController();
   final _loginId = TextEditingController();
   late SignUpAttempt _attempt = widget.attempt;
-  Timer? _ticker;
   var _busy = false;
   String? _error;
 
@@ -123,16 +119,7 @@ class _VerifyCodeFormState extends ConsumerState<VerifyCodeForm> {
   String? _idError;
 
   @override
-  void initState() {
-    super.initState();
-    _ticker = Timer.periodic(const Duration(seconds: 1), (_) {
-      if (_attempt.resendAvailableAt != null && mounted) setState(() {});
-    });
-  }
-
-  @override
   void dispose() {
-    _ticker?.cancel();
     _code.dispose();
     _displayName.dispose();
     _loginId.dispose();
@@ -144,13 +131,6 @@ class _VerifyCodeFormState extends ConsumerState<VerifyCodeForm> {
   LoginIdRules? get _idRules => ref.exists(authMethodsProvider)
       ? ref.read(authMethodsProvider).value?.loginId
       : null;
-
-  int _secondsToResend() {
-    final at = _attempt.resendAvailableAt;
-    if (at == null) return 0;
-    final ms = at.difference(widget.now()).inMilliseconds;
-    return ms <= 0 ? 0 : (ms / 1000).ceil();
-  }
 
   Future<void> _verify() async {
     if (_busy || !_formKey.currentState!.validate()) return;
@@ -236,20 +216,19 @@ class _VerifyCodeFormState extends ConsumerState<VerifyCodeForm> {
 
   String _messageFor(Object error) {
     final labels = widget.labels;
-    if (error is! ApiRequestError) return labels.genericError;
-    final left = attemptsLeftOf(error);
-    if (left != null) return labels.codeInvalid(left);
-    return switch (error.code) {
-      AccountErrorCodes.codeExpired => labels.codeExpired,
-      ClientErrorCodes.networkError => labels.networkError,
-      _ => labels.genericError,
-    };
+    return emailCodeErrorText(
+      error,
+      codeInvalid: labels.codeInvalid,
+      codeExpired: labels.codeExpired,
+      networkError: labels.networkError,
+      genericError: labels.genericError,
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     final labels = widget.labels;
-    final wait = _secondsToResend();
+    final resendAt = _attempt.resendAvailableAt;
     final idRules = _idRules;
     return Form(
       key: _formKey,
@@ -257,20 +236,12 @@ class _VerifyCodeFormState extends ConsumerState<VerifyCodeForm> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          TextFormField(
-            key: VerifyCodeForm.codeKey,
+          EmailCodeField(
+            fieldKey: VerifyCodeForm.codeKey,
             controller: _code,
-            decoration: InputDecoration(labelText: labels.code),
-            keyboardType: TextInputType.number,
-            autofillHints: const [AutofillHints.oneTimeCode],
-            inputFormatters: [
-              FilteringTextInputFormatter.digitsOnly,
-              LengthLimitingTextInputFormatter(6),
-            ],
-            onFieldSubmitted: (_) => _verify(),
-            validator: (v) => v != null && RegExp(r'^\d{6}$').hasMatch(v.trim())
-                ? null
-                : labels.codeFormat,
+            label: labels.code,
+            formatError: labels.codeFormat,
+            onSubmitted: _verify,
           ),
           if (_askId) ...[
             const SizedBox(height: 12),
@@ -305,11 +276,15 @@ class _VerifyCodeFormState extends ConsumerState<VerifyCodeForm> {
           if (_error != null) ErrorText(_error!),
           const SizedBox(height: 16),
           SubmitButton(label: labels.submit, busy: _busy, onPressed: _verify),
-          if (_attempt.resendAvailableAt != null) ...[
+          if (resendAt != null) ...[
             const SizedBox(height: 8),
-            OutlinedButton(
-              onPressed: _busy || wait > 0 ? null : _resend,
-              child: Text(wait > 0 ? labels.resendIn(wait) : labels.resend),
+            ResendCodeButton(
+              availableAt: resendAt,
+              busy: _busy,
+              label: labels.resend,
+              waitLabel: labels.resendIn,
+              onPressed: _resend,
+              now: widget.now,
             ),
           ],
         ],

@@ -1,7 +1,4 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:skeleton_api_client/skeleton_api_client.dart';
 
@@ -145,33 +142,16 @@ class _EmailRegisterFormState extends ConsumerState<EmailRegisterForm> {
   final _formKey = GlobalKey<FormState>();
   final _email = TextEditingController();
   final _code = TextEditingController();
-  Timer? _ticker;
   CodeIssued? _issued;
   var _busy = false;
   String? _emailError;
   String? _error;
 
   @override
-  void initState() {
-    super.initState();
-    _ticker = Timer.periodic(const Duration(seconds: 1), (_) {
-      if (_issued?.resendAvailableAt != null && mounted) setState(() {});
-    });
-  }
-
-  @override
   void dispose() {
-    _ticker?.cancel();
     _email.dispose();
     _code.dispose();
     super.dispose();
-  }
-
-  int get _secondsToResend {
-    final at = _issued?.resendAvailableAt;
-    if (at == null) return 0;
-    final ms = at.difference(DateTime.now()).inMilliseconds;
-    return ms <= 0 ? 0 : (ms / 1000).ceil();
   }
 
   /// Asks for the code (the first time and a resend are the same call).
@@ -242,27 +222,22 @@ class _EmailRegisterFormState extends ConsumerState<EmailRegisterForm> {
 
   void _showError(Object error) {
     final labels = widget.labels;
-    if (error is! ApiRequestError) {
-      setState(() => _error = labels.genericError);
-      return;
-    }
-    if (fieldErrorCodesOf(error, {'newEmail'}).containsKey('newEmail')) {
+    if (error is ApiRequestError &&
+        fieldErrorCodesOf(error, {'newEmail'}).containsKey('newEmail')) {
       setState(() => _emailError = labels.invalidEmail);
       return;
     }
-    final left = attemptsLeftOf(error);
     setState(
-      () => _error = left != null
-          ? labels.codeInvalid(left)
-          : switch (error.code) {
-              AccountErrorCodes.codeExpired => labels.codeExpired,
-              AccountErrorCodes.reauthRequired ||
-              AccountErrorCodes.reauthFailed => labels.reauthFailed,
-              'ACCOUNT.RATE_LIMITED' => labels.tooManyRequests,
-              'ACCOUNT.REGISTRATION_BLOCKED' => labels.blocked,
-              ClientErrorCodes.networkError => labels.networkError,
-              _ => labels.genericError,
-            },
+      () => _error = emailCodeErrorText(
+        error,
+        codeInvalid: labels.codeInvalid,
+        codeExpired: labels.codeExpired,
+        reauthFailed: labels.reauthFailed,
+        tooManyRequests: labels.tooManyRequests,
+        blocked: labels.blocked,
+        networkError: labels.networkError,
+        genericError: labels.genericError,
+      ),
     );
   }
 
@@ -270,7 +245,7 @@ class _EmailRegisterFormState extends ConsumerState<EmailRegisterForm> {
   Widget build(BuildContext context) {
     final labels = widget.labels;
     final waiting = _issued != null;
-    final wait = _secondsToResend;
+    final resendAt = _issued?.resendAvailableAt;
     return Form(
       key: _formKey,
       child: Column(
@@ -300,21 +275,12 @@ class _EmailRegisterFormState extends ConsumerState<EmailRegisterForm> {
             SubmitButton(label: labels.send, busy: _busy, onPressed: _send),
           ] else ...[
             const SizedBox(height: 12),
-            TextFormField(
-              key: EmailRegisterForm.codeKey,
+            EmailCodeField(
+              fieldKey: EmailRegisterForm.codeKey,
               controller: _code,
-              decoration: InputDecoration(labelText: labels.code),
-              keyboardType: TextInputType.number,
-              autofillHints: const [AutofillHints.oneTimeCode],
-              inputFormatters: [
-                FilteringTextInputFormatter.digitsOnly,
-                LengthLimitingTextInputFormatter(6),
-              ],
-              onFieldSubmitted: (_) => _confirm(),
-              validator: (v) =>
-                  v != null && RegExp(r'^\d{6}$').hasMatch(v.trim())
-                  ? null
-                  : labels.codeFormat,
+              label: labels.code,
+              formatError: labels.codeFormat,
+              onSubmitted: _confirm,
             ),
             const SizedBox(height: 8),
             Text(
@@ -328,11 +294,14 @@ class _EmailRegisterFormState extends ConsumerState<EmailRegisterForm> {
               busy: _busy,
               onPressed: _confirm,
             ),
-            if (_issued!.resendAvailableAt != null) ...[
+            if (resendAt != null) ...[
               const SizedBox(height: 8),
-              OutlinedButton(
-                onPressed: _busy || wait > 0 ? null : () => _send(resend: true),
-                child: Text(wait > 0 ? labels.resendIn(wait) : labels.resend),
+              ResendCodeButton(
+                availableAt: resendAt,
+                busy: _busy,
+                label: labels.resend,
+                waitLabel: labels.resendIn,
+                onPressed: () => _send(resend: true),
               ),
             ],
           ],

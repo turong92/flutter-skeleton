@@ -1,4 +1,7 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:skeleton_api_client/skeleton_api_client.dart';
 
@@ -292,6 +295,144 @@ class SubmitButton extends StatelessWidget {
           )
         : Text(label),
   );
+}
+
+/// The field for the 6-digit code from a mail. [fieldKey] sits on the text
+/// field itself.
+class EmailCodeField extends StatelessWidget {
+  const EmailCodeField({
+    super.key,
+    required this.fieldKey,
+    required this.controller,
+    required this.label,
+    required this.formatError,
+    required this.onSubmitted,
+  });
+
+  final Key fieldKey;
+  final TextEditingController controller;
+  final String label;
+
+  /// Shown when the value is not 6 digits.
+  final String formatError;
+  final VoidCallback onSubmitted;
+
+  @override
+  Widget build(BuildContext context) => TextFormField(
+    key: fieldKey,
+    controller: controller,
+    decoration: InputDecoration(labelText: label),
+    keyboardType: TextInputType.number,
+    autofillHints: const [AutofillHints.oneTimeCode],
+    inputFormatters: [
+      FilteringTextInputFormatter.digitsOnly,
+      LengthLimitingTextInputFormatter(6),
+    ],
+    onFieldSubmitted: (_) => onSubmitted(),
+    validator: (v) =>
+        v != null && RegExp(r'^\d{6}$').hasMatch(v.trim()) ? null : formatError,
+  );
+}
+
+/// "Send again", off with a countdown until [availableAt]. The one-second
+/// timer lives here, so a tick redraws this button and not the form around it,
+/// and it runs only while there is something to count.
+class ResendCodeButton extends StatefulWidget {
+  const ResendCodeButton({
+    super.key,
+    required this.availableAt,
+    required this.busy,
+    required this.label,
+    required this.waitLabel,
+    required this.onPressed,
+    this.now = DateTime.now,
+  });
+
+  final DateTime availableAt;
+  final bool busy;
+  final String label;
+
+  /// The text while [seconds] are left.
+  final String Function(int seconds) waitLabel;
+  final VoidCallback onPressed;
+  final DateTime Function() now;
+
+  @override
+  State<ResendCodeButton> createState() => _ResendCodeButtonState();
+}
+
+class _ResendCodeButtonState extends State<ResendCodeButton> {
+  Timer? _ticker;
+
+  @override
+  void initState() {
+    super.initState();
+    _tickWhileWaiting();
+  }
+
+  @override
+  void didUpdateWidget(ResendCodeButton old) {
+    super.didUpdateWidget(old);
+    _tickWhileWaiting();
+  }
+
+  @override
+  void dispose() {
+    _ticker?.cancel();
+    super.dispose();
+  }
+
+  int get _secondsLeft {
+    final ms = widget.availableAt.difference(widget.now()).inMilliseconds;
+    return ms <= 0 ? 0 : (ms / 1000).ceil();
+  }
+
+  void _tickWhileWaiting() {
+    if (_secondsLeft == 0) {
+      _ticker?.cancel();
+      _ticker = null;
+    } else {
+      _ticker ??= Timer.periodic(const Duration(seconds: 1), (_) {
+        setState(_tickWhileWaiting);
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final wait = _secondsLeft;
+    return OutlinedButton(
+      onPressed: widget.busy || wait > 0 ? null : widget.onPressed,
+      child: Text(wait > 0 ? widget.waitLabel(wait) : widget.label),
+    );
+  }
+}
+
+/// What to say about a failed call of a mail code form. A form without a text
+/// of its own for a case leaves it out and gets [genericError].
+String emailCodeErrorText(
+  Object error, {
+  required String Function(int attemptsLeft) codeInvalid,
+  required String codeExpired,
+  required String networkError,
+  required String genericError,
+  String? reauthFailed,
+  String? tooManyRequests,
+  String? blocked,
+}) {
+  if (error is! ApiRequestError) return genericError;
+  final left = attemptsLeftOf(error);
+  if (left != null) return codeInvalid(left);
+  return switch (error.code) {
+        AccountErrorCodes.codeExpired => codeExpired,
+        AccountErrorCodes.reauthRequired ||
+        AccountErrorCodes.reauthFailed => reauthFailed,
+        'ACCOUNT.RATE_LIMITED' => tooManyRequests,
+        'ACCOUNT.REGISTRATION_BLOCKED' => blocked,
+        ClientErrorCodes.networkError => networkError,
+        _ => null,
+      } ??
+      genericError;
 }
 
 /// The English `codeInvalid` of the forms that register an address.

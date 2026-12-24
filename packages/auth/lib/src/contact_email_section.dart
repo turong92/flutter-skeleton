@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:skeleton_api_client/skeleton_api_client.dart';
 
@@ -218,22 +217,16 @@ class _ContactEmailSectionState extends ConsumerState<ContactEmailSection> {
 
   void _showError(Object error) {
     final labels = widget.labels;
-    if (error is! ApiRequestError) {
-      setState(() => _error = labels.genericError);
-      return;
-    }
-    final left = attemptsLeftOf(error);
     setState(
-      () => _error = left != null
-          ? labels.codeInvalid(left)
-          : switch (error.code) {
-              AccountErrorCodes.codeExpired => labels.codeExpired,
-              AccountErrorCodes.reauthRequired ||
-              AccountErrorCodes.reauthFailed => labels.reauthFailed,
-              'ACCOUNT.RATE_LIMITED' => labels.tooManyRequests,
-              ClientErrorCodes.networkError => labels.networkError,
-              _ => labels.genericError,
-            },
+      () => _error = emailCodeErrorText(
+        error,
+        codeInvalid: labels.codeInvalid,
+        codeExpired: labels.codeExpired,
+        reauthFailed: labels.reauthFailed,
+        tooManyRequests: labels.tooManyRequests,
+        networkError: labels.networkError,
+        genericError: labels.genericError,
+      ),
     );
   }
 
@@ -289,21 +282,12 @@ class _ContactEmailSectionState extends ConsumerState<ContactEmailSection> {
                 ),
                 if (_codeSent) ...[
                   const SizedBox(height: 12),
-                  TextFormField(
-                    key: ContactEmailSection.codeKey,
+                  EmailCodeField(
+                    fieldKey: ContactEmailSection.codeKey,
                     controller: _code,
-                    decoration: InputDecoration(labelText: labels.code),
-                    keyboardType: TextInputType.number,
-                    autofillHints: const [AutofillHints.oneTimeCode],
-                    inputFormatters: [
-                      FilteringTextInputFormatter.digitsOnly,
-                      LengthLimitingTextInputFormatter(6),
-                    ],
-                    onFieldSubmitted: (_) => _confirm(),
-                    validator: (v) =>
-                        v != null && RegExp(r'^\d{6}$').hasMatch(v.trim())
-                        ? null
-                        : labels.codeFormat,
+                    label: labels.code,
+                    formatError: labels.codeFormat,
+                    onSubmitted: _confirm,
                   ),
                 ],
                 if (_error != null) ErrorText(_error!),

@@ -716,6 +716,76 @@ void main() {
     );
 
     testWidgets(
+      'the countdown redraws the button only, and its timer stops when it is '
+      'over',
+      (t) async {
+        final h = _Harness((_) => FakeAdapter.empty(204));
+        var now = DateTime.utc(2026, 1, 1, 12);
+        var clockReads = 0;
+        final waiting = SignUpAttempt(
+          signUpId: 'su_1',
+          expiresAt: DateTime.utc(2099),
+          resendAvailableAt: now.add(const Duration(seconds: 3)),
+        );
+        await t.pumpWidget(
+          h.app(
+            VerifyCodeForm(
+              attempt: waiting,
+              now: () {
+                clockReads++;
+                return now;
+              },
+            ),
+          ),
+        );
+        var formBuilds = 0;
+        debugOnRebuildDirtyWidget = (e, _) {
+          if (e.widget is VerifyCodeForm) formBuilds++;
+        };
+        addTearDown(() => debugOnRebuildDirtyWidget = null);
+
+        now = now.add(const Duration(seconds: 1));
+        await t.pump(const Duration(seconds: 1));
+        expect(find.text(const VerifyCodeLabels().resendIn(2)), findsOneWidget);
+        now = now.add(const Duration(seconds: 2));
+        await t.pump(const Duration(seconds: 1));
+        expect(find.text(const VerifyCodeLabels().resend), findsOneWidget);
+
+        final readsWhenOver = clockReads;
+        await t.pump(const Duration(seconds: 1));
+        await t.pump(const Duration(seconds: 1));
+        debugOnRebuildDirtyWidget = null;
+        expect(formBuilds, 0);
+        expect(clockReads, readsWhenOver);
+      },
+    );
+
+    testWidgets('a new window after a resend counts down again', (t) async {
+      var now = DateTime.utc(2026, 1, 1, 12);
+      final h = _Harness(
+        (_) => _accepted({
+          'status': 'ACCEPTED',
+          'expiresAt': '2099-01-01T00:20:00Z',
+          'resendAvailableAt': '2026-01-01T12:00:05Z',
+        }),
+      );
+      final ready = SignUpAttempt(
+        signUpId: 'su_1',
+        expiresAt: DateTime.utc(2099),
+        resendAvailableAt: now,
+      );
+      await t.pumpWidget(h.app(VerifyCodeForm(attempt: ready, now: () => now)));
+
+      await t.tap(find.text(const VerifyCodeLabels().resend));
+      await t.pumpAndSettle();
+      expect(find.text(const VerifyCodeLabels().resendIn(5)), findsOneWidget);
+
+      now = now.add(const Duration(seconds: 1));
+      await t.pump(const Duration(seconds: 1));
+      expect(find.text(const VerifyCodeLabels().resendIn(4)), findsOneWidget);
+    });
+
+    testWidgets(
       '410 CODE_EXPIRED removes the attempt and sends the user back',
       (t) async {
         final h = _Harness((_) => _error(410, 'ACCOUNT.CODE_EXPIRED'));

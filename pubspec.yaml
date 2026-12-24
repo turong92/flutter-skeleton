@@ -17,6 +17,7 @@ workspace:
   - packages/legal
   - packages/board
   - packages/inquiry
+  - packages/moderation
   - packages/push
   - packages/notifications
   - packages/realtime

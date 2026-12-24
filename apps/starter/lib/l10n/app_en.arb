@@ -58,6 +58,10 @@
   "@contactSentNoReply": {
     "x-feature": "inquiry"
   },
+  "blockedUsersTitle": "Blocked people",
+  "@blockedUsersTitle": {
+    "x-feature": "board moderation"
+  },
   "boardTitle": "Board",
   "@boardTitle": {
     "x-feature": "board"

@@ -50,6 +50,9 @@ dependencies:
   skeleton_inquiry: any # workspace sibling
   # #endif
   skeleton_legal: any # workspace sibling
+  # #if board moderation
+  skeleton_moderation: any # workspace sibling
+  # #endif
   # #if notifications
   skeleton_notifications: any # workspace sibling
   # #endif

@@ -9,6 +9,10 @@ import 'package:skeleton_storage/skeleton_storage.dart';
 
 import '../l10n/l10n.dart';
 import '../config.dart';
+// #if moderation
+import 'moderation_screens.dart';
+
+// #endif
 
 /// The posts of the board.
 class BoardListScreen extends StatelessWidget {
@@ -47,6 +51,11 @@ class PostDetailScreen extends StatelessWidget {
         postId: postId,
         onEdit: (post) => context.push('/board/${post.id}/edit', extra: post),
         onDeleted: () => context.pop(),
+        // #if moderation
+        postActions: (context, post) => BoardModerationMenu(post: post),
+        commentActions: (context, post, comment) =>
+            BoardModerationMenu(post: post, comment: comment),
+        // #endif
         // #if storage
         attachmentBuilder: (context, photo) =>
             _PostPhoto(key: ValueKey(photo.key), postId: postId, photo: photo),

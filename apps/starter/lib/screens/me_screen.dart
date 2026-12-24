@@ -98,6 +98,12 @@ class MeScreen extends ConsumerWidget {
               onTap: () => context.push('/board'),
             ),
             // #endif
+            // #if board moderation
+            SettingsRow(
+              label: context.l10n.blockedUsersTitle,
+              onTap: () => context.push('/settings/blocked'),
+            ),
+            // #endif
             // #if inquiry
             SettingsRow(
               label: context.l10n.contactTitle,

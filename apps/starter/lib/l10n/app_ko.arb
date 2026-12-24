@@ -58,6 +58,10 @@
   "@contactSentNoReply": {
     "x-feature": "inquiry"
   },
+  "blockedUsersTitle": "차단한 사람",
+  "@blockedUsersTitle": {
+    "x-feature": "board moderation"
+  },
   "boardTitle": "게시판",
   "@boardTitle": {
     "x-feature": "board"

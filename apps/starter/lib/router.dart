@@ -20,6 +20,9 @@ import 'screens/inquiry_screen.dart';
 // #endif
 import 'screens/login_screen.dart';
 import 'screens/me_screen.dart';
+// #if board moderation
+import 'screens/moderation_screens.dart';
+// #endif
 // #if iap
 import 'screens/store_screen.dart';
 // #endif
@@ -112,6 +115,12 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/settings/contact',
         builder: (context, state) => const InquiryScreen(),
+      ),
+      // #endif
+      // #if board moderation
+      GoRoute(
+        path: '/settings/blocked',
+        builder: (context, state) => const BlockedUsersScreen(),
       ),
       // #endif
       // #if push

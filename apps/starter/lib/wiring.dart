@@ -16,6 +16,9 @@ import 'package:skeleton_iap/skeleton_iap.dart';
 import 'package:skeleton_inquiry/skeleton_inquiry.dart';
 // #endif
 import 'package:skeleton_legal/skeleton_legal.dart';
+// #if board moderation
+import 'package:skeleton_moderation/skeleton_moderation.dart';
+// #endif
 // #if notifications
 import 'package:skeleton_notifications/skeleton_notifications.dart';
 // #endif
@@ -87,6 +90,17 @@ final starterWiring = <Override>[
   inquiryApiProvider.overrideWith(
     (ref) => InquiryApi(ref.watch(apiClientProvider)),
   ),
+  // #endif
+  // #if board moderation
+  moderationApiProvider.overrideWith(
+    (ref) => ModerationApi(ref.watch(apiClientProvider)),
+  ),
+  // The block list is keyed by this, so another account never sees the
+  // previous one's.
+  moderationAccountProvider.overrideWith((ref) {
+    final session = ref.watch(authSessionProvider);
+    return session is SignedIn ? session.principal.accountId : null;
+  }),
   // #endif
   // #if push
   pushApiProvider.overrideWith((ref) => PushApi(ref.watch(apiClientProvider))),

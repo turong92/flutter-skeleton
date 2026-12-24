@@ -60,7 +60,7 @@ class CommentThreads extends ConsumerWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           if (value.items.isEmpty) Text(labels.noComments),
-          for (final comment in value.items) _node(comment),
+          for (final comment in value.items) _node(context, comment),
           if (value.hasNext)
             Padding(
               padding: const EdgeInsets.only(top: 8),
@@ -81,7 +81,7 @@ class CommentThreads extends ConsumerWidget {
     };
   }
 
-  Widget _node(Comment comment) {
+  Widget _node(BuildContext context, Comment comment) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -105,10 +105,15 @@ class CommentThreads extends ConsumerWidget {
           Container(
             margin: const EdgeInsets.only(left: 12),
             padding: const EdgeInsets.only(left: 8),
-            decoration: const BoxDecoration(
-              border: Border(left: BorderSide(color: Colors.black26, width: 2)),
+            decoration: BoxDecoration(
+              border: Border(
+                left: BorderSide(
+                  color: Theme.of(context).colorScheme.outlineVariant,
+                  width: 2,
+                ),
+              ),
             ),
-            child: _node(reply),
+            child: _node(context, reply),
           ),
       ],
     );

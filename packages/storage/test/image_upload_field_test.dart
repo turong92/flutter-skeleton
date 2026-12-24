@@ -46,6 +46,16 @@ Future<List<String>> pumpField(
 MemoryUpload photo(String name, [int size = 100]) =>
     MemoryUpload(name, 'image/png', Uint8List(size));
 
+/// A 1x1 GIF of two frames.
+final twoFrames = Uint8List.fromList([
+  ...'GIF89a'.codeUnits, 1, 0, 1, 0, 0x80, 0, 0, 0, 0, 0, 255, 255, 255, //
+  for (final color in [0x44, 0x4c]) ...[
+    0x21, 0xf9, 4, 0, 10, 0, 0, 0, //
+    0x2c, 0, 0, 0, 0, 1, 0, 1, 0, 0, 2, 2, color, 1, 0, //
+  ],
+  0x3b,
+]);
+
 /// Pictures are decoded outside the fake clock: gives them the time.
 Future<void> decodePictures(WidgetTester tester) async {
   for (var i = 0; i < 10; i++) {
@@ -92,7 +102,8 @@ void main() {
     final drawn = tester.widget<Image>(
       find.descendant(of: tile, matching: find.byType(Image)),
     );
-    final kept = (drawn.image as MemoryImage).bytes;
+    final kept =
+        ((drawn.image as ResizeImage).imageProvider as MemoryImage).bytes;
     expect(kept, isNot(same(png)));
     final size = await tester.runAsync(() async {
       final image = await decodeImageFromList(kept);
@@ -109,6 +120,20 @@ void main() {
     await decodePictures(tester);
 
     expect(find.byIcon(Icons.broken_image_outlined), findsOneWidget);
+  });
+
+  testWidgets('a moving picture is kept whole so that it moves', (
+    tester,
+  ) async {
+    await pumpField(
+      tester,
+      FakeStorage(),
+      picks: [MemoryUpload('a.gif', 'image/gif', twoFrames)],
+    );
+    await decodePictures(tester);
+
+    final drawn = tester.widget<Image>(find.byType(Image)).image as ResizeImage;
+    expect((drawn.imageProvider as MemoryImage).bytes, same(twoFrames));
   });
 
   testWidgets('after a failed upload the same photo can be sent again whole', (

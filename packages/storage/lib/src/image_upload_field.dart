@@ -66,14 +66,22 @@ class ImageUploadField extends StatefulWidget {
 }
 
 /// A small upright PNG of the photo. The tiles keep this and not the file: ten
-/// photos of a camera would stay in memory until the screen closes.
-Future<Uint8List> _previewOf(UploadFile file) async {
+/// photos of a camera would stay in memory until the screen closes. A moving
+/// picture is kept whole so that it moves. Null when the file cannot be read.
+Future<Uint8List?> _previewOf(UploadFile file) async {
+  final Uint8List bytes;
+  try {
+    bytes = await file.readAsBytes();
+  } on Object {
+    return null;
+  }
   final codec = await ui.instantiateImageCodec(
-    await file.readAsBytes(),
+    bytes,
     targetWidth: 256,
     allowUpscaling: false,
   );
   try {
+    if (codec.frameCount > 1) return bytes;
     final image = (await codec.getNextFrame()).image;
     try {
       final png = await image.toByteData(format: ui.ImageByteFormat.png);
@@ -95,14 +103,14 @@ class _Upload {
 
   /// Made once: a tile that rebuilds must not read the file again. It can fail
   /// before a tile listens; the tile still gets the error and shows it.
-  late final Future<Uint8List> preview = _previewOf(file)..ignore();
+  late final Future<Uint8List?> preview = _previewOf(file)..ignore();
   double fraction = 0;
   String? problem;
 }
 
 class _ImageUploadFieldState extends State<ImageUploadField> {
   final _uploads = <_Upload>[];
-  final _local = <String, Future<Uint8List>>{};
+  final _local = <String, Future<Uint8List?>>{};
   late List<String> _latest = widget.value;
   int _nextId = 0;
   bool _busy = false;
@@ -268,7 +276,7 @@ class _Tile extends StatelessWidget {
 
   static const _size = 96.0;
 
-  final Future<Uint8List>? preview;
+  final Future<Uint8List?>? preview;
   final Widget? fallback;
   final double? fraction;
   final String? problem;
@@ -349,7 +357,7 @@ class _Tile extends StatelessWidget {
         if (data == null) {
           return ColoredBox(color: scheme.surfaceContainerHighest);
         }
-        return Image.memory(data, fit: BoxFit.cover);
+        return Image.memory(data, fit: BoxFit.cover, cacheWidth: 256);
       },
     );
   }

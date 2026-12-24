@@ -110,6 +110,27 @@ void main() {
     expect(drawn().width, 600);
   });
 
+  testWidgets('keeps the picture drawn when another size of it fails', (
+    t,
+  ) async {
+    Future<void> show(int width) => t.pumpWidget(
+      MaterialApp(
+        home: HeldImage(url: 'https://cdn.example.com/a', decodeWidth: width),
+      ),
+    );
+    await show(300);
+    await show(600);
+    // the test client answers 400 to every picture
+    await t.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 50)),
+    );
+    await t.pump();
+    while (t.takeException() != null) {}
+
+    final drawn = t.widget<Image>(find.byType(Image)).image as ResizeImage;
+    expect(drawn.width, 300);
+  });
+
   testWidgets('hands its size and label on to the picture', (t) async {
     await t.pumpWidget(
       const MaterialApp(

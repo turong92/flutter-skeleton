@@ -54,7 +54,11 @@ class _HeldImageState extends State<HeldImage> {
       null,
       NetworkImage(wanted.url),
     );
-    await precacheImage(image, context, onError: (_, _) {});
+    var failed = false;
+    await precacheImage(image, context, onError: (_, _) => failed = true);
+    // The same picture at another size (the phone was turned): a signed address
+    // may be over by now, and what is drawn is better than a broken picture.
+    if (failed && wanted.url == _shown.url) return;
     // A newer address may have come while this one loaded: it wins.
     if (mounted && _wanted == wanted) setState(() => _shown = wanted);
   }

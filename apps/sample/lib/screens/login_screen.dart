@@ -5,7 +5,6 @@ import 'package:skeleton_auth/skeleton_auth.dart';
 import 'package:skeleton_ui/skeleton_ui.dart';
 
 import '../l10n/l10n.dart';
-import 'form_page.dart';
 import 'social_buttons.dart';
 
 /// The auth package's form in a page. Pass `LoginLabels` here to translate it.

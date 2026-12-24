@@ -8,7 +8,7 @@ import 'package:skeleton_ui/skeleton_ui.dart';
 
 import '../l10n/l10n.dart';
 import '../social_support.dart';
-import 'form_page.dart';
+import 'async_view.dart';
 
 /// `ApiError.code`s of linking that this screen words (kotlin `account`).
 const _identityTaken = 'ACCOUNT.IDENTITY_TAKEN';
@@ -36,44 +36,44 @@ class _SocialLinkScreenState extends ConsumerState<SocialLinkScreen> {
     return FormPage(
       title: context.l10n.socialLinkTitle,
       children: [
-        account.when(
-          loading: () => const LoadingView(),
-          error: (_, _) => ErrorView(
-            message: context.l10n.accountLoadFailed,
-            onRetry: () => ref.invalidate(sampleAccountProvider),
-          ),
-          data: (account) {
-            if (providers == null || providers.isEmpty) {
-              return Text(context.l10n.noSocialAvailable);
-            }
-            return Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                for (final provider in providers)
-                  ListTile(
-                    title: Text(_name(provider.id)),
-                    trailing: account.methods.contains(provider.id)
-                        ? Text(context.l10n.linked)
-                        : OutlinedButton(
+        AsyncView(
+          value: account,
+          message: context.l10n.accountLoadFailed,
+          onRetry: () => ref.invalidate(sampleAccountProvider),
+          builder: (account) => providers == null || providers.isEmpty
+              ? EmptyState(title: context.l10n.noSocialAvailable)
+              : SettingsGroup(
+                  children: [
+                    for (final provider in providers)
+                      if (account.methods.contains(provider.id))
+                        SettingsRow(
+                          label: _name(provider.id),
+                          value: context.l10n.linked,
+                        )
+                      else
+                        ListTile(
+                          title: Text(_name(provider.id)),
+                          trailing: Button(
                             key: ValueKey('social.link.${provider.id}'),
+                            label: context.l10n.link,
+                            variant: ButtonVariant.ghost,
                             onPressed: _busyId == null
                                 ? () => _link(provider, account)
                                 : null,
-                            child: Text(context.l10n.link),
                           ),
-                  ),
-              ],
-            );
-          },
+                        ),
+                  ],
+                ),
         ),
         if (_message != null) ...[
           const SizedBox(height: SkeletonSpace.sm),
           Text(_message!, key: const ValueKey('social.link.message')),
         ],
         const SizedBox(height: SkeletonSpace.md),
-        OutlinedButton(
+        Button(
+          label: context.l10n.back,
+          variant: ButtonVariant.ghost,
           onPressed: () => context.go('/settings'),
-          child: Text(context.l10n.back),
         ),
       ],
     );
@@ -151,13 +151,14 @@ class _SocialLinkScreenState extends ConsumerState<SocialLinkScreen> {
           decoration: InputDecoration(labelText: label),
         ),
         actions: [
-          OutlinedButton(
+          Button(
+            label: context.l10n.cancel,
+            variant: ButtonVariant.ghost,
             onPressed: () => Navigator.pop(context),
-            child: Text(context.l10n.cancel),
           ),
-          FilledButton(
+          Button(
+            label: context.l10n.continueAction,
             onPressed: () => Navigator.pop(context, controller.text.trim()),
-            child: Text(context.l10n.continueAction),
           ),
         ],
       ),

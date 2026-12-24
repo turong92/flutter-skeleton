@@ -4,7 +4,6 @@ import 'package:skeleton_auth/skeleton_auth.dart';
 import 'package:skeleton_ui/skeleton_ui.dart';
 
 import '../l10n/l10n.dart';
-import 'form_page.dart';
 
 /// "Mail me my ID": reached from the sign-in screen on a server with login
 /// IDs on. The answer is the same whether or not the address has an account.

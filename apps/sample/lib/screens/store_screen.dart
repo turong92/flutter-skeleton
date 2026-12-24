@@ -4,6 +4,7 @@ import 'package:skeleton_iap/skeleton_iap.dart';
 import 'package:skeleton_ui/skeleton_ui.dart';
 
 import '../l10n/l10n.dart';
+import 'async_view.dart';
 
 /// What a person is told about the server's answer to a purchase.
 String iapOutcomeText(AppLocalizations l, IapOutcome outcome) =>
@@ -26,14 +27,12 @@ class StoreScreen extends ConsumerWidget {
     final catalog = ref.watch(iapCatalogProvider);
     return Scaffold(
       appBar: AppBar(title: Text(context.l10n.storeTitle)),
-      body: catalog.when(
-        loading: () => const LoadingView(),
-        error: (_, _) => ErrorView(
-          message: context.l10n.productsLoadFailed,
-          onRetry: () => ref.invalidate(iapCatalogProvider),
-        ),
-        data: (data) => data == null
-            ? Center(child: Text(context.l10n.purchasesNotAvailable))
+      body: AsyncView(
+        value: catalog,
+        message: context.l10n.productsLoadFailed,
+        onRetry: () => ref.invalidate(iapCatalogProvider),
+        builder: (data) => data == null
+            ? EmptyState(title: context.l10n.purchasesNotAvailable)
             : _StoreList(catalog: data),
       ),
     );
@@ -59,19 +58,20 @@ class _StoreList extends ConsumerWidget {
       padding: const EdgeInsets.all(SkeletonSpace.md),
       children: [
         if (storeSells && !catalog.storeAvailable)
-          ListTile(title: Text(context.l10n.purchasesNotAvailable))
+          EmptyState(title: context.l10n.purchasesNotAvailable)
         else if (storeSells) ...[
           Text(
             context.l10n.products,
             style: Theme.of(context).textTheme.titleMedium,
           ),
           if (catalog.offers.isEmpty)
-            ListTile(title: Text(context.l10n.nothingToBuy)),
+            EmptyState(title: context.l10n.nothingToBuy),
           for (final offer in catalog.offers)
             ListTile(
               title: Text(offer.details.title),
               subtitle: Text(offer.details.description),
-              trailing: FilledButton(
+              trailing: Button(
+                label: offer.details.price,
                 onPressed: service == null
                     ? null
                     : () async {
@@ -83,11 +83,12 @@ class _StoreList extends ConsumerWidget {
                           }
                         }
                       },
-                child: Text(offer.details.price),
               ),
             ),
           const SizedBox(height: SkeletonSpace.sm),
-          OutlinedButton(
+          Button(
+            label: context.l10n.restorePurchases,
+            variant: ButtonVariant.ghost,
             onPressed: service == null
                 ? null
                 : () async {
@@ -99,12 +100,13 @@ class _StoreList extends ConsumerWidget {
                       }
                     }
                   },
-            child: Text(context.l10n.restorePurchases),
           ),
         ],
         if (catalog.config.showsWebCheckout) ...[
           const SizedBox(height: SkeletonSpace.sm),
-          OutlinedButton(
+          Button(
+            label: context.l10n.payOnWeb,
+            variant: ButtonVariant.ghost,
             onPressed: service == null
                 ? null
                 : () async {
@@ -118,7 +120,6 @@ class _StoreList extends ConsumerWidget {
                       }
                     }
                   },
-            child: Text(context.l10n.payOnWeb),
           ),
         ],
         const Divider(height: SkeletonSpace.xl),

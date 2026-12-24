@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:skeleton_auth/skeleton_auth.dart';
+import 'package:skeleton_ui/skeleton_ui.dart';
 
 import '../l10n/l10n.dart';
-import 'form_page.dart';
 
 /// The page a mailed sign-in link opens: `/magic-link?token=...`. The token
 /// is only handed to the landing widget, never shown. A sign-in moves the

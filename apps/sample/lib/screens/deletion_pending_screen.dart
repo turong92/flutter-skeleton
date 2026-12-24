@@ -2,9 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:skeleton_auth/skeleton_auth.dart';
 import 'package:skeleton_social_login/skeleton_social_login.dart';
+import 'package:skeleton_ui/skeleton_ui.dart';
 
 import '../l10n/l10n.dart';
-import 'form_page.dart';
 
 /// Where a sign-in lands when the account is in its deletion grace (`403
 /// AUTH.ACCOUNT_DELETION_PENDING`, by password or by a social provider): the

@@ -11,7 +11,7 @@ import 'package:skeleton_ui/skeleton_ui.dart';
 import '../l10n/l10n.dart';
 import '../config.dart';
 import '../social_support.dart';
-import 'form_page.dart';
+import 'async_view.dart';
 
 /// Account settings: deleting the account (the store rules ask for it inside
 /// the app). The proof is the password, a mailed code or, for an account with
@@ -154,13 +154,11 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
         ],
         // The form waits for /account/me: not knowing whether Apple is linked
         // must not open a way to delete without the revoke.
-        account.when(
-          loading: () => const LoadingView(),
-          error: (_, _) => ErrorView(
-            message: context.l10n.accountLoadFailed,
-            onRetry: () => ref.invalidate(sampleAccountProvider),
-          ),
-          data: (_) => DeleteAccountForm(
+        AsyncView(
+          value: account,
+          message: context.l10n.accountLoadFailed,
+          onRetry: () => ref.invalidate(sampleAccountProvider),
+          builder: (_) => DeleteAccountForm(
             labels: context.byLocale(
               const DeleteAccountLabels.ko(),
               const DeleteAccountLabels(),
@@ -171,9 +169,10 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
           ),
         ),
         const SizedBox(height: SkeletonSpace.md),
-        OutlinedButton(
+        Button(
+          label: context.l10n.back,
+          variant: ButtonVariant.ghost,
           onPressed: () => context.go('/settings'),
-          child: Text(context.l10n.back),
         ),
       ],
     );

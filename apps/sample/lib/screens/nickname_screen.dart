@@ -6,7 +6,6 @@ import 'package:skeleton_ui/skeleton_ui.dart';
 
 import '../l10n/l10n.dart';
 import '../nickname_gate.dart';
-import 'form_page.dart';
 
 /// Where an account without a nickname lands after sign-in (see
 /// `nickname_gate.dart`). Saving lets the person on to the board.

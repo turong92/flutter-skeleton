@@ -9,7 +9,6 @@ import 'package:skeleton_ui/skeleton_ui.dart';
 import '../l10n/l10n.dart';
 import '../email_gate.dart';
 import '../social_support.dart';
-import 'form_page.dart';
 
 /// Where an account without an address lands (see `email_gate.dart`). When the
 /// server asks for the address right after sign-in the only ways out are

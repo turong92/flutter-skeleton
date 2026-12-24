@@ -8,7 +8,6 @@ import '../l10n/l10n.dart';
 import '../email_gate.dart';
 import '../login_id_gate.dart';
 import '../social_support.dart';
-import 'form_page.dart';
 
 /// Where an account without a login ID lands (see `login_id_gate.dart`). The
 /// ID is chosen once; saving lets the person on (the next gate, if any, takes

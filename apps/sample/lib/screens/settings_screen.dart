@@ -30,38 +30,52 @@ class SettingsScreen extends ConsumerWidget {
         actions: [LanguageMenu(tooltip: context.l10n.language)],
       ),
       body: ListView(
-        padding: const EdgeInsets.all(SkeletonSpace.md),
         children: [
-          ListTile(title: Text(who), subtitle: Text(context.l10n.signedIn)),
-          const Divider(),
-          OutlinedButton(
-            onPressed: () => context.go('/settings/notifications'),
-            child: Text(context.l10n.notificationSettingsTitle),
+          SettingsGroup(
+            children: [
+              SettingsRow(label: who, description: context.l10n.signedIn),
+              SettingsRow(
+                label: context.l10n.notificationSettingsTitle,
+                onTap: () => context.go('/settings/notifications'),
+              ),
+              SettingsRow(
+                label: context.l10n.socialSignIn,
+                onTap: () => context.go('/social'),
+              ),
+              SettingsRow(
+                label: context.l10n.accountSettings,
+                onTap: () => context.go('/account'),
+              ),
+            ],
           ),
-          const SizedBox(height: SkeletonSpace.sm),
-          OutlinedButton(
-            onPressed: () => context.go('/social'),
-            child: Text(context.l10n.socialSignIn),
-          ),
-          const SizedBox(height: SkeletonSpace.sm),
-          OutlinedButton(
-            onPressed: () => context.go('/account'),
-            child: Text(context.l10n.accountSettings),
-          ),
-          // A rewarded ad is the person's choice: the button is on only when one
-          // is loaded. The account id goes along for server-side verification.
-          _RewardButton(
-            ssvUserId: session is SignedIn ? session.principal.accountId : null,
-          ),
-          const SizedBox(height: SkeletonSpace.sm),
-          // Draws nothing where Google's consent policy asks for no entry.
-          AdsPrivacyOptionsButton(
-            labels: context.byLocale(const AdsLabels.ko(), const AdsLabels()),
-          ),
-          const SizedBox(height: SkeletonSpace.sm),
-          FilledButton(
-            onPressed: () => ref.read(authSessionProvider.notifier).logout(),
-            child: Text(context.l10n.signOut),
+          Padding(
+            padding: const EdgeInsets.all(SkeletonSpace.md),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: SkeletonSpace.sm,
+              children: [
+                // A rewarded ad is the person's choice: the button is on only
+                // when one is loaded. The account id goes along for server-side
+                // verification.
+                _RewardButton(
+                  ssvUserId: session is SignedIn
+                      ? session.principal.accountId
+                      : null,
+                ),
+                // Draws nothing where Google's consent policy asks for no entry.
+                AdsPrivacyOptionsButton(
+                  labels: context.byLocale(
+                    const AdsLabels.ko(),
+                    const AdsLabels(),
+                  ),
+                ),
+                Button(
+                  label: context.l10n.signOut,
+                  onPressed: () =>
+                      ref.read(authSessionProvider.notifier).logout(),
+                ),
+              ],
+            ),
           ),
         ],
       ),
@@ -84,7 +98,10 @@ class _RewardButton extends ConsumerWidget {
       ssvUserId: ssvUserId,
     );
     final ready = ref.watch(rewardedAdProvider(key)) == RewardedStatus.ready;
-    return OutlinedButton.icon(
+    return Button(
+      variant: ButtonVariant.ghost,
+      icon: const Icon(Icons.play_circle_outline, size: 18),
+      label: context.l10n.watchAdForReward,
       onPressed: !ready
           ? null
           : () async {
@@ -103,8 +120,6 @@ class _RewardButton extends ConsumerWidget {
                 ),
               );
             },
-      icon: const Icon(Icons.play_circle_outline, size: 18),
-      label: Text(context.l10n.watchAdForReward),
     );
   }
 }

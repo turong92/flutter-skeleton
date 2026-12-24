@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `skeleton_storage`: `decodeWidth` (device pixels, none by default) on `StoredImage`, `HeldImage` and `StoredAnimatedImage` decodes a picture at the size of its place instead of its own. The starter's board gives it for the photos of a post and the tiles of the editor.
+- `skeleton_board`: `PagedNotifier.idOf` (null by default, which keeps every row) tells a row that came already; the post list and the comments give the id.
 - `skeleton_legal`: `LegalDocumentPage` draws the document's markdown (headings, lists, tables, bold, link labels) instead of showing the source; no markdown package. Links are not tappable.
 - `skeleton_legal`: `requiredChecks` on `SignUpConsents` and `ReconsentScreen` (none by default): extra required lines without a document (e.g. an age confirmation) that hold back the button; nothing of them is sent or recorded. `ReconsentScreen` shows them only on a first agreement.
 - `apps/starter` Android release signing: `ANDROID_KEY_PROPERTIES` points at a key file outside the repo; without it the release build is signed with the debug key as before. With `ads`, the AdMob app id is a Gradle placeholder: Google's test id for every build type, with a separate line in `release` for the app's own.
@@ -28,6 +30,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `skeleton_iap`: `iapEntitlementsProvider` and `iapSubscriptionProvider` read again when the app comes back to the front and the last read is older than `iapResumeRefreshAfterProvider` (5 minutes), so a refund or an immediate cancel brings the ads back without a restart.
 - `skeleton_push`: "Open settings" uses `permission_handler`'s `openAppSettings` instead of `app_settings` (SwiftPM only, which broke CocoaPods apps such as `apps/sample`).
 - `apps/starter` (`--packages push`): the `PushPrompt` band is no longer drawn on the first screen right after sign-in (nothing valuable has happened yet); the notification settings entry stays and its switch asks for the permission when the person chooses it. The Android manifest already carries `POST_NOTIFICATIONS` for `push` (a stamp test checks it).
+- `skeleton_storage`: `ImageUploadField` keeps a small preview of an uploaded photo instead of the whole file until the screen closes. The preview of an animated image is its first frame.
+- `skeleton_board`: a next page that arrives after the list was read again or closed is dropped, and a row that moved to the next page is not shown twice.
 - `skeleton_board`: sending or deleting a comment reads the post list again, so the list's comment count is not stale under the detail screen.
 
 ### Added

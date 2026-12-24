@@ -9,6 +9,8 @@ import 'form_parts.dart';
 /// The texts of [DeletionPendingForm] (defaults are English).
 class DeletionPendingLabels {
   const DeletionPendingLabels({
+    this.scheduled = _defaultScheduled,
+    this.scheduledNoDate = _defaultScheduledNoDate,
     this.cancel = 'Cancel the deletion',
     this.keep = 'Keep it deleted',
     this.back = 'Back to sign in',
@@ -23,6 +25,8 @@ class DeletionPendingLabels {
   /// Korean texts, in the polite 해요 style.
   const DeletionPendingLabels.ko()
     : this(
+        scheduled: _koScheduled,
+        scheduledNoDate: _koScheduledNoDate,
         cancel: '삭제 취소하기',
         keep: '삭제된 채로 두기',
         back: '로그인으로 돌아가기',
@@ -32,6 +36,11 @@ class DeletionPendingLabels {
         genericError: '문제가 생겼어요. 다시 시도해 주세요.',
       );
 
+  /// The offer, with the day the account goes.
+  final String Function(String date) scheduled;
+
+  /// The offer when the server did not say the day.
+  final String Function() scheduledNoDate;
   final String cancel;
   final String keep;
   final String back;
@@ -43,15 +52,16 @@ class DeletionPendingLabels {
   final String expired;
   final String networkError;
   final String genericError;
-
-  String scheduled(String date) =>
-      'This account is scheduled for deletion on $date. Cancel the deletion '
-      'and keep using it?';
-
-  String scheduledNoDate() =>
-      'This account is scheduled for deletion. Cancel the deletion and keep '
-      'using it?';
 }
+
+String _defaultScheduled(String date) =>
+    'This account is scheduled for deletion on $date. Cancel the deletion '
+    'and keep using it?';
+String _defaultScheduledNoDate() =>
+    'This account is scheduled for deletion. Cancel the deletion and keep '
+    'using it?';
+String _koScheduled(String date) => '이 계정은 $date에 삭제될 예정이에요. 삭제를 취소하고 계속 쓸까요?';
+String _koScheduledNoDate() => '이 계정은 삭제될 예정이에요. 삭제를 취소하고 계속 쓸까요?';
 
 /// The offer to cancel a deletion that follows `403
 /// AUTH.ACCOUNT_DELETION_PENDING` on a sign-in with any method. It reads

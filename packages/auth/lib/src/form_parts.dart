@@ -294,6 +294,13 @@ class SubmitButton extends StatelessWidget {
   );
 }
 
+/// The English `codeInvalid` of the forms that register an address.
+String defaultAddressCodeInvalid(int attemptsLeft) =>
+    'That code is wrong. $attemptsLeft tries left.';
+
+/// The Korean `codeInvalid` of every mail code form.
+String koCodeInvalid(int left) => '인증번호가 맞지 않아요. $left번 더 시도할 수 있어요.';
+
 class ErrorText extends StatelessWidget {
   const ErrorText(this.message, {super.key});
 

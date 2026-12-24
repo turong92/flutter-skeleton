@@ -18,12 +18,14 @@ class EmailRegisterLabels {
     this.code = 'Code from the email',
     this.confirm = 'Confirm',
     this.resend = 'Send again',
+    this.resendIn = _defaultResendIn,
     this.required = 'Required',
     this.invalidEmail = 'That does not look like an email address.',
     this.codeFormat = 'Enter the 6 digits.',
     this.noCodeHint =
         'No code? That address may already have an account. Sign in with it '
         'and link this sign-in method in settings.',
+    this.codeInvalid = defaultAddressCodeInvalid,
     this.codeExpired = 'The code expired. Enter the address again.',
     this.reauthFailed = 'We could not confirm it is you. Please try again.',
     this.tooManyRequests = 'Too many tries. Please wait a while.',
@@ -48,10 +50,12 @@ class EmailRegisterLabels {
         code: '메일로 받은 인증번호',
         confirm: '확인',
         resend: '다시 보내기',
+        resendIn: _koResendIn,
         required: '입력해 주세요',
         invalidEmail: '이메일 주소 형식이 맞지 않아요.',
         codeFormat: '인증번호 6자리를 입력해 주세요.',
         noCodeHint: '인증번호가 안 오나요? 이 주소로 만든 계정이 이미 있을 수 있어요. 그 계정으로 로그인한 뒤 설정에서 이 로그인 방법을 연결해 주세요.',
+        codeInvalid: koCodeInvalid,
         codeExpired: '인증번호가 만료됐어요. 주소를 다시 입력해 주세요.',
         reauthFailed: '본인 확인이 통과되지 않았어요. 다시 시도해 주세요.',
         tooManyRequests: '너무 여러 번 시도했어요. 잠시 뒤에 다시 해 주세요.',
@@ -72,6 +76,9 @@ class EmailRegisterLabels {
   final String code;
   final String confirm;
   final String resend;
+
+  /// Seconds left until the resend button works.
+  final String Function(int seconds) resendIn;
   final String required;
   final String invalidEmail;
   final String codeFormat;
@@ -79,6 +86,9 @@ class EmailRegisterLabels {
   /// Under the code step: the server answers the same whether or not another
   /// account owns the address, so a code that never comes needs this hint.
   final String noCodeHint;
+
+  /// [attemptsLeft] tries remain after a wrong code.
+  final String Function(int attemptsLeft) codeInvalid;
   final String codeExpired;
   final String reauthFailed;
   final String tooManyRequests;
@@ -95,12 +105,10 @@ class EmailRegisterLabels {
   final String discardNotAllowed;
   final String networkError;
   final String genericError;
-
-  String codeInvalid(int attemptsLeft) =>
-      'That code is wrong. $attemptsLeft tries left.';
-
-  String resendIn(int seconds) => 'Send again in ${seconds}s';
 }
+
+String _defaultResendIn(int seconds) => 'Send again in ${seconds}s';
+String _koResendIn(int seconds) => '$seconds초 뒤에 다시 보낼 수 있어요';
 
 /// Registers the first address of an account that has none (`me` says
 /// `emailRequired` or `emailRequiredToWrite`, or a call answered `403

@@ -28,6 +28,7 @@ class ContactEmailLabels {
     this.required = 'Required',
     this.invalidEmail = 'That does not look like an email address.',
     this.codeFormat = 'Enter the 6 digits.',
+    this.codeInvalid = defaultAddressCodeInvalid,
     this.codeExpired = 'The code expired. Enter the address again.',
     this.reauthFailed = 'We could not confirm it is you. Please try again.',
     this.tooManyRequests = 'Too many tries. Please wait a while.',
@@ -52,6 +53,7 @@ class ContactEmailLabels {
         required: '입력해 주세요',
         invalidEmail: '이메일 주소 형식이 맞지 않아요.',
         codeFormat: '인증번호 6자리를 입력해 주세요.',
+        codeInvalid: koCodeInvalid,
         codeExpired: '인증번호가 만료됐어요. 주소를 다시 입력해 주세요.',
         reauthFailed: '본인 확인이 통과되지 않았어요. 다시 시도해 주세요.',
         tooManyRequests: '너무 여러 번 시도했어요. 잠시 뒤에 다시 해 주세요.',
@@ -73,14 +75,14 @@ class ContactEmailLabels {
   final String required;
   final String invalidEmail;
   final String codeFormat;
+
+  /// [attemptsLeft] tries remain after a wrong code.
+  final String Function(int attemptsLeft) codeInvalid;
   final String codeExpired;
   final String reauthFailed;
   final String tooManyRequests;
   final String networkError;
   final String genericError;
-
-  String codeInvalid(int attemptsLeft) =>
-      'That code is wrong. $attemptsLeft tries left.';
 }
 
 /// The optional contact address of an account (announcements, service

@@ -32,7 +32,7 @@ class VerifyCodeLabels {
         submit: '확인',
         resend: '새 인증번호 받기',
         resendIn: _koResendIn,
-        codeInvalid: _koCodeInvalid,
+        codeInvalid: koCodeInvalid,
         codeExpired: '인증번호가 만료됐어요. 가입을 처음부터 다시 해 주세요.',
         codeFormat: '인증번호 6자리를 입력해 주세요.',
         networkError: '연결할 수 없어요. 인터넷 연결을 확인해 주세요.',
@@ -319,6 +319,3 @@ class _VerifyCodeFormState extends ConsumerState<VerifyCodeForm> {
 }
 
 String _koResendIn(int seconds) => '$seconds초 뒤에 새 인증번호를 받을 수 있어요';
-String _koCodeInvalid(int left) => left == 1
-    ? '인증번호가 맞지 않아요. 1번 더 시도할 수 있어요.'
-    : '인증번호가 맞지 않아요. $left번 더 시도할 수 있어요.';

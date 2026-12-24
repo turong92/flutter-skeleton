@@ -33,6 +33,7 @@ class BoardLabels {
     this.commentDeleted = 'This comment was deleted.',
     this.commentHidden = 'This comment is hidden.',
     this.commentPending = 'This comment is waiting for approval.',
+    this.commentBlocked = 'A comment by someone you blocked.',
     this.titleHint = 'Title',
     this.bodyHint = 'Body',
     this.publish = 'Post',
@@ -44,6 +45,7 @@ class BoardLabels {
     this.actionFailed = 'That did not work. Please try again.',
     this.emailRequired = 'Add an email address to your account first.',
     this.loginIdRequired = 'Choose a login ID for your account first.',
+    this.hiddenByReports = 'This was hidden after reports, so you cannot show it again yourself. Please contact us.',
   });
 
   /// Korean texts, in the polite 해요 style.
@@ -71,6 +73,7 @@ class BoardLabels {
         commentDeleted: '삭제된 댓글이에요.',
         commentHidden: '숨겨진 댓글이에요.',
         commentPending: '승인을 기다리는 댓글이에요.',
+        commentBlocked: '차단한 사용자의 댓글이에요.',
         titleHint: '제목',
         bodyHint: '내용',
         publish: '올리기',
@@ -82,6 +85,7 @@ class BoardLabels {
         actionFailed: '처리하지 못했어요. 다시 시도해 주세요.',
         emailRequired: '먼저 계정에 이메일 주소를 추가해 주세요.',
         loginIdRequired: '먼저 계정의 아이디를 정해 주세요.',
+        hiddenByReports: '신고로 가려져서 직접 다시 공개할 수 없어요. 운영자에게 문의해 주세요.',
       );
 
   final String write;
@@ -117,6 +121,9 @@ class BoardLabels {
   final String commentDeleted;
   final String commentHidden;
   final String commentPending;
+
+  /// In the place of a comment whose author the reader blocked.
+  final String commentBlocked;
   final String titleHint;
   final String bodyHint;
   final String publish;
@@ -135,9 +142,12 @@ class BoardLabels {
   final String emailRequired;
   final String loginIdRequired;
 
+  /// The author shows again what reports have hidden: only an operator can.
+  final String hiddenByReports;
+
   /// The sentence for a failed call. `403 ACCOUNT.EMAIL_REQUIRED` and
-  /// `LOGIN_ID_REQUIRED` (gates of the sample server) get their own;
-  /// [fallback] is for the rest.
+  /// `LOGIN_ID_REQUIRED` (gates of the sample server) and
+  /// `BOARD.HIDDEN_BY_REPORTS` get their own; [fallback] is for the rest.
   String errorText(Object error, String fallback) {
     final api = error is DioException
         ? ApiRequestError.fromDioException(error)
@@ -145,6 +155,9 @@ class BoardLabels {
     if (api is ApiRequestError && api.status == 403) {
       if (api.code == BoardErrorCodes.emailRequired) return emailRequired;
       if (api.code == BoardErrorCodes.loginIdRequired) return loginIdRequired;
+    }
+    if (api is ApiRequestError && api.code == BoardErrorCodes.hiddenByReports) {
+      return hiddenByReports;
     }
     return fallback;
   }

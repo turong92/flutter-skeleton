@@ -6,6 +6,7 @@ abstract final class BoardErrorCodes {
   static const loginIdRequired = 'ACCOUNT.LOGIN_ID_REQUIRED';
   static const commentTooDeep = 'BOARD.COMMENT_TOO_DEEP';
   static const postNotCommentable = 'BOARD.POST_NOT_COMMENTABLE';
+  static const hiddenByReports = 'BOARD.HIDDEN_BY_REPORTS';
 }
 
 /// `GET /boards/config`: what the screens need to know about the server.
@@ -390,8 +391,8 @@ class Comment {
   final int? parentId;
   final int depth;
 
-  /// Null when the comment is waiting, hidden or deleted: the status says why.
-  /// The place in the thread stays.
+  /// Null when the comment is waiting, hidden or deleted (the status says why)
+  /// or its author is [blocked]. The place in the thread stays.
   final String? body;
   final CommentStatus status;
   final BoardAuthor author;
@@ -399,4 +400,7 @@ class Comment {
   final bool mine;
   final DateTime createdAt;
   final List<Comment> replies;
+
+  /// The reader blocked its author: the server sends neither text nor name.
+  bool get blocked => status == CommentStatus.published && body == null;
 }

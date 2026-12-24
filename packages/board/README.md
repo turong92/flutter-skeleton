@@ -28,7 +28,9 @@ What it guards
 
 Photos on a post: the board does not upload (no dependency on `skeleton_storage`, as the web board has none on `@skeleton/storage`). `PostEditor.attachmentField` is a place the app fills with `ImageUploadField`; the keys it holds are sent as `attachments` (create and edit). `PostDetailView.attachmentBuilder` draws each `PostAttachment` (`url` / `image` from the post, else `BoardApi.attachmentAccess` for a short-lived address, `pending` while the server converts). Comment photos are not built.
 
-Not here (kept out on purpose): guest posts, comment photos, moderation (hide, pin, approve), search and sort, drafts, picking an author profile.
+Report and block: the board has no dependency on `skeleton_moderation`. `PostDetailView.postActions` and `commentActions` are places next to the title and next to the name on a comment, called only for what somebody else wrote (`mine` false, and a comment that has a text); the app puts `ModerationMenu` there. A comment of a blocked person (published, `body` and author name null) keeps its place with `labels.commentBlocked`, no name and no buttons; its replies stay. `409 BOARD.HIDDEN_BY_REPORTS`, when the author shows again what reports have hidden, has its own sentence (`labels.hiddenByReports`). An app for a store that has user posts needs both places filled.
+
+Not here (kept out on purpose): guest posts, comment photos, operator moderation (hide, pin, approve), search and sort, drafts, picking an author profile.
 
 ## Tests
 

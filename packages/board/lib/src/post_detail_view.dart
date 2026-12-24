@@ -26,6 +26,8 @@ class PostDetailView extends ConsumerStatefulWidget {
     this.labels = const BoardLabels(),
     this.reactionStyles = defaultBoardReactionStyles,
     this.attachmentBuilder,
+    this.postActions,
+    this.commentActions,
   });
 
   final String board;
@@ -36,6 +38,15 @@ class PostDetailView extends ConsumerStatefulWidget {
   /// it the post shows no photos.
   final Widget Function(BuildContext context, PostAttachment attachment)?
   attachmentBuilder;
+
+  /// A small button next to the title of a post somebody else wrote, such as
+  /// the report and block menu of `skeleton_moderation`. Not called for mine.
+  final Widget Function(BuildContext context, PostDetail post)? postActions;
+
+  /// The same next to the name on a comment somebody else wrote. Not called
+  /// for one without a text (deleted, hidden, waiting, blocked).
+  final Widget Function(BuildContext context, PostDetail post, Comment comment)?
+  commentActions;
   final void Function(PostDetail post) onEdit;
   final VoidCallback onDeleted;
   final BoardLabels labels;
@@ -157,7 +168,19 @@ class _PostDetailViewState extends ConsumerState<PostDetailView> {
           child: ListView(
             padding: const EdgeInsets.all(16),
             children: [
-              Text(post.title, style: theme.textTheme.headlineSmall),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: Text(
+                      post.title,
+                      style: theme.textTheme.headlineSmall,
+                    ),
+                  ),
+                  if (widget.postActions case final draw? when !post.mine)
+                    draw(context, post),
+                ],
+              ),
               const SizedBox(height: 4),
               Text(
                 '${labels.authorName(post.author)} · ${formatDate(post.createdAt)}',
@@ -216,6 +239,14 @@ class _PostDetailViewState extends ConsumerState<PostDetailView> {
                 onToggleReaction: _toggleCommentReaction,
                 onEdit: _editComment,
                 onDelete: _deleteComment,
+                actions: switch (widget.commentActions) {
+                  final draw? => (context, comment) => draw(
+                    context,
+                    post,
+                    comment,
+                  ),
+                  null => null,
+                },
               ),
             ],
           ),

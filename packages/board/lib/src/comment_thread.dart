@@ -24,6 +24,7 @@ class CommentThreads extends ConsumerWidget {
     required this.onToggleReaction,
     required this.onEdit,
     required this.onDelete,
+    this.actions,
   });
 
   final BoardPostRef post;
@@ -46,6 +47,9 @@ class CommentThreads extends ConsumerWidget {
   /// Answers true when the server took the new text.
   final Future<bool> Function(Comment comment, String body) onEdit;
   final void Function(Comment comment) onDelete;
+
+  /// Drawn next to the name on a readable comment of somebody else.
+  final Widget Function(BuildContext context, Comment comment)? actions;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -95,6 +99,7 @@ class CommentThreads extends ConsumerWidget {
               onToggleReaction(comment, type, picked: picked),
           onEdit: (body) => onEdit(comment, body),
           onDelete: () => onDelete(comment),
+          actions: comment.mine || comment.body == null ? null : actions,
         ),
         for (final reply in comment.replies)
           Container(
@@ -124,6 +129,7 @@ class _CommentTile extends StatefulWidget {
     required this.onToggleReaction,
     required this.onEdit,
     required this.onDelete,
+    required this.actions,
   });
 
   final Comment comment;
@@ -137,6 +143,7 @@ class _CommentTile extends StatefulWidget {
   final void Function(String type, {required bool picked}) onToggleReaction;
   final Future<bool> Function(String body) onEdit;
   final VoidCallback onDelete;
+  final Widget Function(BuildContext context, Comment comment)? actions;
 
   @override
   State<_CommentTile> createState() => _CommentTileState();
@@ -154,6 +161,7 @@ class _CommentTileState extends State<_CommentTile> {
       switch (comment.status) {
         CommentStatus.deleted => labels.commentDeleted,
         CommentStatus.pending => labels.commentPending,
+        CommentStatus.published => labels.commentBlocked,
         _ => labels.commentHidden,
       };
 
@@ -177,15 +185,25 @@ class _CommentTileState extends State<_CommentTile> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final shown = comment.status == CommentStatus.published;
+    final shown = comment.status == CommentStatus.published && !comment.blocked;
+    final date = formatDate(comment.createdAt);
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 8),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            '${labels.authorName(comment.author)} · ${formatDate(comment.createdAt)}',
-            style: theme.textTheme.bodySmall,
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  comment.blocked
+                      ? date
+                      : '${labels.authorName(comment.author)} · $date',
+                  style: theme.textTheme.bodySmall,
+                ),
+              ),
+              if (widget.actions case final draw?) draw(context, comment),
+            ],
           ),
           const SizedBox(height: 2),
           if (_editing)

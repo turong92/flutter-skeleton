@@ -34,6 +34,7 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+          cache: gradle
       - run: flutter build apk --debug
         working-directory: apps/starter
       - run: flutter build apk --debug

@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
-# Test of scripts/new-project.sh: bad arguments, then three real stamps that must resolve, analyze and test.
+# Test of scripts/new-project.sh: bad arguments, then four real stamps that must resolve, analyze and test.
 #
 #   scripts/test-new-project.sh
 #
 #   1. bad arguments are refused with exit 2 and create nothing
-#   2. default stamp (acme_app, com.example): renames, no leftovers, pub get + analyze + test of the whole workspace
-#   3. --packages auth --org com.shop --prefix shop (shop_app): the same, with the prefix and org applied
-#   4. --packages board,storage,push,notifications,realtime,iap,i18n,ads and the four social providers: all stay with their starter screens, apps/sample is gone, the same checks
-#   5. --packages ads alone: the banner without the ad removal
+#   2. default stamp (acme_app, com.example): renames, no leftovers, pub get + analyze of the whole workspace, the tests of the app
+#   3. --packages auth --org com.shop --prefix shop (shop_app): the same, with the prefix and org applied, and the tests of every package
+#   4. --packages board,storage,push,notifications,realtime,iap,i18n,ads and the four social providers: all stay with their starter screens, apps/sample is gone, the same checks as 2
+#   5. --packages ads alone: the banner without the ad removal, the same checks as 2
 #
 # Needs the Flutter SDK and network for `flutter pub get` (a few minutes). The temp folder goes away at the end (KEEP=1 keeps it).
 # Texts that cannot be found stopping the stamp is tested in tool/test/stamp_test.dart.
@@ -52,12 +52,18 @@ expect_exit 2 "a target inside the repo" bash "$SCRIPT" "$SRC/stamped-inside" ac
 [ ! -e "$SRC/stamped-inside" ] && pass "nothing is created inside the repo" || { fail "created inside the repo"; rm -rf "$SRC/stamped-inside"; }
 [ ! -e "$TMP/x1" ] && pass "a refused call creates nothing" || fail "$TMP/x1 exists"
 
-# workspace-wide pub get + analyze + test of a stamped project
-verify() { # verify <dir>
-  local dir="$1"
+# workspace-wide pub get + analyze of a stamped project, then the tests of its app;
+# with "all" the tests of every package too. The packages come along unchanged but
+# for the prefix (ci.yml tests them), so one stamp with another prefix is enough.
+verify() { # verify <dir> <app> [all]
+  local dir="$1" app="$2" tests="${3:-app}"
   ( cd "$dir" && flutter pub get ) >"$TMP/log" 2>&1 && pass "flutter pub get" || { fail "flutter pub get: $(tail -5 "$TMP/log")"; return; }
   ( cd "$dir" && dart run melos run analyze ) >"$TMP/log" 2>&1 && pass "analyze (every package)" || fail "analyze: $(tail -15 "$TMP/log")"
-  ( cd "$dir" && dart run melos run test ) >"$TMP/log" 2>&1 && pass "test (every package)" || fail "test: $(tail -15 "$TMP/log")"
+  if [ "$tests" = all ]; then
+    ( cd "$dir" && dart run melos run test ) >"$TMP/log" 2>&1 && pass "test (every package)" || fail "test: $(tail -15 "$TMP/log")"
+  else
+    ( cd "$dir/apps/$app" && flutter test ) >"$TMP/log" 2>&1 && pass "test (the app)" || fail "test: $(tail -15 "$TMP/log")"
+  fi
 }
 
 echo "== 2. default stamp"
@@ -78,7 +84,7 @@ check "a default stamp has none of the optional screens and no marker line" bash
 check "a default stamp has no social sign-in: no files, no native settings, no texts" bash -c "D='$P1/apps/acme_app' && [ ! -e \$D/lib/social_support.dart ] && [ ! -e \$D/android/social.properties.example ] && [ ! -e \$D/ios/Flutter/Social.xcconfig.example ] && ! grep -q CFBundleURLTypes \$D/ios/Runner/Info.plist && ! grep -q kakao \$D/android/app/src/main/AndroidManifest.xml && ! grep -q orDivider \$D/lib/l10n/app_en.arb && ! grep -q Social.xcconfig \$D/ios/Flutter/Debug.xcconfig"
 check "a default stamp has both languages, only the texts of what it has, and no language menu" bash -c "D='$P1/apps/acme_app' && [ -f \$D/lib/l10n/app_ko.arb ] && [ -f \$D/lib/l10n/app_en.arb ] && grep -q createAccount \$D/lib/l10n/app_en.arb && ! grep -q boardTitle \$D/lib/l10n/app_en.arb && ! grep -q x-feature \$D/lib/l10n/app_ko.arb && ! grep -rq LanguageMenu \$D/lib"
 check "a default stamp has the format dart format wants" bash -c "cd '$P1' && ! dart format --output=none --set-exit-if-changed apps 2>/dev/null | grep -q Changed"
-verify "$P1"
+verify "$P1" acme_app
 
 echo "== 3. --packages auth --org com.shop --prefix shop"
 P2="$TMP/shop"
@@ -87,7 +93,7 @@ check "the package is shop_auth, the folder stays packages/auth" grep -q '^name:
 check "applicationId is com.shop.shop_app" grep -q 'applicationId = "com.shop.shop_app"' "$P2/apps/shop_app/android/app/build.gradle.kts"
 check "imports use the prefix" grep -q "package:shop_auth/shop_auth.dart" "$P2/apps/shop_app/lib/main.dart"
 [ -z "$(leftovers "$P2" 'skeleton_')" ] && pass "no skeleton_ left" || fail "skeleton_ left in: $(leftovers "$P2" 'skeleton_')"
-verify "$P2"
+verify "$P2" shop_app all
 
 echo "== 4. --packages board,storage,push,notifications,realtime,iap,i18n,ads,social-login-google,social-login-apple,social-login-kakao,social-login-naver"
 P3="$TMP/shop2"
@@ -100,13 +106,13 @@ check "the four are kept, apps/sample is gone" test -d "$P3/packages/board" -a -
 check "the workspace lists the four and not the sample" bash -c "grep -q '  - packages/board' '$P3/pubspec.yaml' && grep -q '  - packages/push' '$P3/pubspec.yaml' && grep -q '  - packages/notifications' '$P3/pubspec.yaml' && grep -q '  - packages/realtime' '$P3/pubspec.yaml' && ! grep -q 'apps/sample' '$P3/pubspec.yaml'"
 check "the CI file builds only the app" bash -c "! grep -q 'apps/sample' '$P3/.github/workflows/ci.yml'"
 check "ads and iap together bring the ad removal" bash -c "D='$P3/apps/shop_app' && [ -f \$D/lib/ads_removal.dart ] && grep -q adsRemovedProvider \$D/lib/wiring.dart && grep -q ADS_REMOVAL_ITEM_TYPE \$D/lib/config.dart"
-verify "$P3"
+verify "$P3" shop_app
 
 echo "== 5. --packages ads (without iap)"
 P4="$TMP/shop3"
 expect_exit 0 "stamp shop_app with ads only" bash "$SCRIPT" "$P4" shop_app --packages ads
 check "ads alone: the banner is there, the ad removal is not" bash -c "D='$P4/apps/shop_app' && grep -q AdBanner \$D/lib/screens/me_screen.dart && [ ! -f \$D/lib/ads_removal.dart ] && ! grep -q adsRemovedProvider \$D/lib/wiring.dart && ! grep -rq skeleton_iap \$D/lib \$D/pubspec.yaml"
-verify "$P4"
+verify "$P4" shop_app
 
 echo
 if [ "$FAILURES" -eq 0 ]; then echo "all passed"; else echo "$FAILURES failed"; exit 1; fi

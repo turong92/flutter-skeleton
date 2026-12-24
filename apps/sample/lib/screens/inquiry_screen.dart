@@ -18,9 +18,24 @@ class _InquiryScreenState extends ConsumerState<InquiryScreen> {
   /// Null until the message is stored; then whether it had an address.
   bool? _sentWithEmail;
 
+  Key _form = UniqueKey();
+
   @override
   Widget build(BuildContext context) {
     final session = ref.watch(authSessionProvider);
+    // The next person must not find the words and the address of the one
+    // before. Signing in keeps them: they are of the same person.
+    ref.listen(authSessionProvider, (before, now) {
+      if (before is! SignedIn) return;
+      if (now is SignedIn &&
+          now.principal.accountId == before.principal.accountId) {
+        return;
+      }
+      setState(() {
+        _sentWithEmail = null;
+        _form = UniqueKey();
+      });
+    });
     final sentWithEmail = _sentWithEmail;
     return FormPage(
       title: context.l10n.contactTitle,
@@ -39,6 +54,7 @@ class _InquiryScreenState extends ConsumerState<InquiryScreen> {
           // What the app must tell about the data it collects here goes in
           // `beforeSubmit`; the words are the app owner's.
           ContactForm(
+            key: _form,
             labels: context.byLocale(
               const InquiryLabels.ko(),
               const InquiryLabels(),

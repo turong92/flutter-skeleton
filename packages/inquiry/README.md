@@ -1,6 +1,6 @@
 # skeleton_inquiry
 
-The contact form for the kotlin-skeleton `inquiry` module: what it is about, a message, an optional email for the reply. Flutter + Riverpod 3. Web counterpart: react-skeleton `@skeleton/inquiry` (same contract, same words). Knows nothing of the `auth` package; the app hands over the address of the account.
+The contact form for the kotlin-skeleton `inquiry` module: what it is about, a message, an optional email for the reply. Flutter + Riverpod 3. Web counterpart: react-skeleton `@skeleton/inquiry` (same contract, same words). Knows nothing of the `auth` package; the app hands over the address of the account, and gives the form a new `key` when a signed-in account goes away, so the next person does not find its words (the screens of the sample and the starter do).
 
 The app overrides one provider with the `ApiClient` it uses for everything:
 

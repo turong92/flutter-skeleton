@@ -109,7 +109,7 @@ class _ContactFormState extends ConsumerState<ContactForm> {
     if (wrong.body || wrong.email || unchecked) {
       setState(() {
         _attempted = true;
-        _problem = wrong.body || wrong.email ? null : InquiryProblem.captcha;
+        _problem = null;
       });
       if (wrong.body) {
         _bodyFocus.requestFocus();
@@ -157,7 +157,10 @@ class _ContactFormState extends ConsumerState<ContactForm> {
     final labels = widget.labels;
     final theme = Theme.of(context);
     final wrong = inquiryFieldProblems(body: _body.text, email: _email.text);
-    final problem = _problem;
+    final captcha = widget.captcha;
+    // Gone as soon as the check is passed, like the errors of the fields.
+    final unchecked = _attempted && captcha != null && captcha.token == null;
+    final problem = _problem ?? (unchecked ? InquiryProblem.captcha : null);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -233,7 +236,7 @@ class _ContactFormState extends ConsumerState<ContactForm> {
                 : null,
           ),
         ),
-        if (widget.captcha case final captcha?) ...[
+        if (captcha != null) ...[
           const SizedBox(height: SkeletonSpace.md),
           captcha.widget,
         ],

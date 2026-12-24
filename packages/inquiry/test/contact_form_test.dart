@@ -262,6 +262,7 @@ void main() {
     expect(adapter.requests, isEmpty);
 
     await tester.pumpWidget(_page(adapter, captcha: captcha('tok')));
+    expect(find.text(_labels.errorCaptcha), findsNothing);
     await _send(tester);
     await tester.pumpAndSettle();
     expect((adapter.requests.single.data as Map)['captchaToken'], 'tok');

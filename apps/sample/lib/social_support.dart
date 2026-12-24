@@ -76,7 +76,7 @@ final sampleAccountProvider = FutureProvider.autoDispose<SampleAccount>((
         ? available.whereType<AppleSocialProvider>().firstOrNull
         : null,
   );
-});
+}, retry: (_, _) => null); // a failure shows its retry button at once
 
 /// The proof for an account without an address (or one the person cannot
 /// receive mail for): signs in again with a provider already linked to this

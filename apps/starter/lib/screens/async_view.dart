@@ -17,6 +17,8 @@ class AsyncView<T> extends StatelessWidget {
     this.perAccount = false,
   });
 
+  /// From a provider with `retry: (_, _) => null`: while Riverpod waits for its
+  /// own next try the button would be busy, and the person could not try.
   final AsyncValue<T> value;
 
   /// The words when the server answered with an error.
@@ -38,8 +40,7 @@ class AsyncView<T> extends StatelessWidget {
         value.hasValue &&
         !(perAccount && (value.isReloading || value.hasError));
     return LoadState(
-      // Between two automatic tries the person may try at once.
-      loading: value.isLoading && !value.retrying,
+      loading: value.isLoading,
       failed: value.hasError,
       message: offline ? context.l10n.offline : message,
       onRetry: onRetry,

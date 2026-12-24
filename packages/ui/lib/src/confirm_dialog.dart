@@ -41,8 +41,11 @@ Future<bool> showConfirmDialog(
   );
   unawaited(
     closed.whenComplete(() {
-      // Dismissed. Work that runs still gives its own answer.
-      if (!answer.pressed) answer.result.complete(false);
+      // Dismissed: no press counts any more. Work that runs still gives its
+      // own answer.
+      if (answer.pressed) return;
+      answer.pressed = true;
+      answer.result.complete(false);
     }),
   );
   return answer.result.future;

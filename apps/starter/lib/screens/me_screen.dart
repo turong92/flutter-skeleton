@@ -22,6 +22,8 @@ import 'async_view.dart';
 /// `GET /auth/me`, read when the screen opens.
 final _meProvider = FutureProvider.autoDispose<Principal>(
   (ref) => ref.watch(authApiProvider).me(),
+  // a failure shows its retry button at once
+  retry: (_, _) => null,
 );
 
 class MeScreen extends ConsumerWidget {

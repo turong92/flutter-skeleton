@@ -166,7 +166,13 @@
           "/api/v1/reports",
           "/api/v1/blocks"
         ],
-        "docs": []
+        "docs": [
+          "docs/modules/moderation.md",
+          "docs/modules/moderation-jdbc.md",
+          "docs/modules/job-queue-jdbc.md",
+          "docs/modules/user-block.md",
+          "docs/modules/user-block-jdbc.md"
+        ]
       },
       "pairsWith": {
         "react": [

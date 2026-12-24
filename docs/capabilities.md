@@ -107,6 +107,7 @@ The source is `capabilities.json` (schema `docs/capabilities.schema.json`); this
 - How to take it: `--packages moderation`
 - Needs: `api-client` · `ui`
 - Backend: modules `moderation` · `moderation-jdbc` · `job-queue-jdbc` · `user-block` · `user-block-jdbc` · paths `/api/v1/reports` · `/api/v1/blocks`
+- Backend docs (kotlin-skeleton): `docs/modules/moderation.md` · `docs/modules/moderation-jdbc.md` · `docs/modules/job-queue-jdbc.md` · `docs/modules/user-block.md` · `docs/modules/user-block-jdbc.md`
 - Docs: `packages/moderation/README.md`
 - Web twin (react-skeleton): `moderation`
 - Not for: The starter's screens without board: they come with --packages board,moderation / The operators' side: reading reports, hiding and restoring / Reporting while signed out

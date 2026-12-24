@@ -3,6 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:skeleton_auth/skeleton_auth.dart';
 
+import 'session_scope.dart';
+import 'sign_in_me.dart';
+
 /// What the app knows about the address of the signed-in account.
 ///
 /// - [open]: the registration screen has to be shown.
@@ -30,6 +33,7 @@ class EmailGateNotifier extends Notifier<EmailGate> {
 
   @override
   EmailGate build() {
+    ref.watch(sessionResetProvider);
     ref.listen(authSessionProvider, (previous, next) async {
       if (next is! SignedIn) {
         state = _closed;
@@ -45,7 +49,7 @@ class EmailGateNotifier extends Notifier<EmailGate> {
         return;
       }
       try {
-        final me = await ref.read(accountApiProvider).me();
+        final me = await ref.read(signInMeProvider.future);
         if (ref.mounted && ref.read(authSessionProvider) is SignedIn) {
           final missing = me.email == null;
           state = (
@@ -102,6 +106,7 @@ class EmailGateNotifier extends Notifier<EmailGate> {
 
   /// The address is confirmed: the refused calls are sent again.
   void registered() {
+    rereadSignInMe(ref);
     state = _closed;
     _held.release(resend: true);
   }

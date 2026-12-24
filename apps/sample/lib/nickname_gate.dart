@@ -3,6 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:skeleton_auth/skeleton_auth.dart';
 
+import 'session_scope.dart';
+import 'sign_in_me.dart';
+
 /// True while the signed-in account has no nickname (`GET /account/me` says
 /// `displayName: null`, e.g. a social sign-up). Read once per sign-in; a failed
 /// read lets the person in, the server still decides what needs a nickname.
@@ -13,6 +16,7 @@ final needsNicknameProvider = NotifierProvider<NeedsNickname, bool>(
 class NeedsNickname extends Notifier<bool> {
   @override
   bool build() {
+    ref.watch(sessionResetProvider);
     ref.listen(authSessionProvider, (previous, next) async {
       if (next is! SignedIn) {
         state = false;
@@ -20,7 +24,7 @@ class NeedsNickname extends Notifier<bool> {
       }
       if (previous is SignedIn) return;
       try {
-        final me = await ref.read(accountApiProvider).me();
+        final me = await ref.read(signInMeProvider.future);
         if (ref.mounted && ref.read(authSessionProvider) is SignedIn) {
           state = me.displayName == null;
         }
@@ -31,7 +35,10 @@ class NeedsNickname extends Notifier<bool> {
     return false;
   }
 
-  void done() => state = false;
+  void done() {
+    rereadSignInMe(ref);
+    state = false;
+  }
 }
 
 /// A redirect that keeps a nickname-less account on [path] until it has one.

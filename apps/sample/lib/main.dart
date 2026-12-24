@@ -17,6 +17,7 @@ import 'firebase_setup.dart';
 import 'inbox_realtime.dart';
 import 'router.dart';
 import 'screens/store_screen.dart';
+import 'session_scope.dart';
 import 'social_support.dart';
 import 'wiring.dart';
 
@@ -91,6 +92,7 @@ class SampleApp extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    ref.watch(sessionResetProvider);
     // Consent first, then the SDK: the banner stays empty until it is ready.
     ref.watch(adsControllerProvider);
     ref.watch(_pushSetupProvider);

@@ -3,6 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:skeleton_auth/skeleton_auth.dart';
 
+import 'session_scope.dart';
+import 'sign_in_me.dart';
+
 /// True while the signed-in account has to choose its login ID: `GET
 /// /account/me` has `loginId: null` (read once per sign-in; a failed read lets
 /// the person in), or any call was refused with `403 ACCOUNT.LOGIN_ID_REQUIRED`
@@ -18,6 +21,7 @@ class NeedsLoginId extends Notifier<bool> {
 
   @override
   bool build() {
+    ref.watch(sessionResetProvider);
     ref.listen(authSessionProvider, (previous, next) async {
       if (next is! SignedIn) {
         state = false;
@@ -33,7 +37,7 @@ class NeedsLoginId extends Notifier<bool> {
         return;
       }
       try {
-        final me = await ref.read(accountApiProvider).me();
+        final me = await ref.read(signInMeProvider.future);
         if (ref.mounted && ref.read(authSessionProvider) is SignedIn) {
           if (me.loginIdRequired) state = true;
         }
@@ -56,6 +60,7 @@ class NeedsLoginId extends Notifier<bool> {
 
   /// The ID is chosen: the refused calls are sent again.
   void done() {
+    rereadSignInMe(ref);
     state = false;
     _held.release(resend: true);
   }

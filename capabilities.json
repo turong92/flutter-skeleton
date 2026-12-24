@@ -128,13 +128,75 @@
       "pairsWith": { "react": ["board"] },
       "docs": ["packages/board/README.md"],
       "notFor": [
-        "Guest posts, moderation, search, drafts, photos on comments",
+        "Guest posts, search, drafts, photos on comments",
+        "Report and block: skeleton_moderation, put into postActions and commentActions",
         "Uploading photos: the editor and the detail only have places for them (attachmentField, attachmentBuilder); the app fills them with skeleton_storage",
         "Choosing an author profile: the app gives a resolver"
       ],
       "keywords": {
         "ko": ["게시판", "글", "댓글", "대댓글", "반응", "좋아요"],
         "en": ["board", "posts", "comments", "replies", "reactions", "likes"]
+      }
+    },
+    {
+      "id": "moderation",
+      "kind": "package",
+      "summary": "Report what somebody wrote and block its author: a menu for a post or a comment, the report sheet (six reasons and a note), the block question, and the list of people I blocked with unblock. The app stores ask for it of an app that shows what users write.",
+      "package": "skeleton_moderation",
+      "path": "packages/moderation",
+      "stampFlag": {
+        "flag": "--packages moderation",
+        "included": "flag"
+      },
+      "needs": [
+        "api-client",
+        "ui"
+      ],
+      "backend": {
+        "modules": [
+          "moderation",
+          "moderation-jdbc",
+          "job-queue-jdbc",
+          "user-block",
+          "user-block-jdbc"
+        ],
+        "oneOfModules": [],
+        "optionalModules": [],
+        "basePaths": [
+          "/api/v1/reports",
+          "/api/v1/blocks"
+        ],
+        "docs": []
+      },
+      "pairsWith": {
+        "react": [
+          "moderation"
+        ]
+      },
+      "docs": [
+        "packages/moderation/README.md"
+      ],
+      "notFor": [
+        "The starter's screens without board: they come with --packages board,moderation",
+        "The operators' side: reading reports, hiding and restoring",
+        "Reporting while signed out"
+      ],
+      "keywords": {
+        "ko": [
+          "신고",
+          "차단",
+          "차단 목록",
+          "사용자 차단",
+          "앱 심사"
+        ],
+        "en": [
+          "report",
+          "block user",
+          "blocked users",
+          "moderation",
+          "user generated content",
+          "app store review"
+        ]
       }
     },
     {
@@ -671,12 +733,12 @@
       "package": "sample",
       "path": "apps/sample",
       "stampFlag": { "flag": null, "included": "never" },
-      "needs": ["ads", "api-client", "auth", "board", "i18n", "iap", "inquiry", "legal", "notifications", "push", "realtime", "social-login", "social-login-apple", "social-login-google", "social-login-kakao", "social-login-naver", "storage", "ui"],
+      "needs": ["ads", "api-client", "auth", "board", "i18n", "iap", "inquiry", "legal", "moderation", "notifications", "push", "realtime", "social-login", "social-login-apple", "social-login-google", "social-login-kakao", "social-login-naver", "storage", "ui"],
       "backend": {
-        "modules": ["auth", "auth-session", "account", "legal", "board", "inquiry", "notification", "notification-jdbc", "notification-sse", "notification-push", "notification-push-legal", "notification-fcm", "payment", "payment-iap", "storage", "storage-s3", "platform", "auth-social", "auth-social-google", "auth-social-apple", "auth-social-kakao", "auth-social-naver"],
+        "modules": ["auth", "auth-session", "account", "legal", "board", "moderation", "user-block", "inquiry", "notification", "notification-jdbc", "notification-sse", "notification-push", "notification-push-legal", "notification-fcm", "payment", "payment-iap", "storage", "storage-s3", "platform", "auth-social", "auth-social-google", "auth-social-apple", "auth-social-kakao", "auth-social-naver"],
         "oneOfModules": [["payment-appstore", "payment-googleplay"]],
         "optionalModules": ["author-profile", "idempotency", "auth-web-handoff", "storage-image"],
-        "basePaths": ["/api/v1/auth", "/api/v1/account", "/api/v1/legal", "/api/v1/boards", "/api/v1/inquiries", "/api/v1/push", "/api/v1/notifications", "/api/v1/payments/iap", "/api/v1/payments/subscriptions", "/api/v1/storage"],
+        "basePaths": ["/api/v1/auth", "/api/v1/account", "/api/v1/legal", "/api/v1/boards", "/api/v1/reports", "/api/v1/blocks", "/api/v1/inquiries", "/api/v1/push", "/api/v1/notifications", "/api/v1/payments/iap", "/api/v1/payments/subscriptions", "/api/v1/storage"],
         "docs": ["docs/sample.md"]
       },
       "pairsWith": { "react": ["app-sample"] },

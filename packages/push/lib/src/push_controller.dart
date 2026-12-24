@@ -125,7 +125,7 @@ class PushController extends Notifier<PushState> {
     final resume = _ResumeWatcher(() {
       if (!_signedIn) return;
       if (state.status == PushStatus.denied) {
-        _refresh(_generation);
+        _refresh(_generation, resumed: true);
       } else if (state.status == PushStatus.enabled) {
         _source.permission().then((p) {
           if (p == PushPermission.denied) _set(PushStatus.denied);
@@ -172,7 +172,9 @@ class PushController extends Notifier<PushState> {
     ref.read(pushOpenLinkProvider)(link);
   }
 
-  Future<void> _refresh(int generation) async {
+  /// [resumed]: the app came back while the permission was denied. A failed
+  /// call then changes nothing, so the next return looks again.
+  Future<void> _refresh(int generation, {bool resumed = false}) async {
     try {
       final config = await _api.config();
       if (_stale(generation)) return;
@@ -185,12 +187,12 @@ class PushController extends Notifier<PushState> {
         case PushPermission.granted:
           if (await _store.optedOut()) return _set(PushStatus.off);
           if (_stale(generation)) return;
-          return _set(await _register());
+          final result = await _register();
+          if (resumed && result == PushStatus.unavailable) return;
+          return _set(result);
       }
-    } on ApiRequestError {
-      _set(PushStatus.unavailable);
     } on Exception {
-      _set(PushStatus.unavailable);
+      if (!resumed) _set(PushStatus.unavailable);
     }
   }
 

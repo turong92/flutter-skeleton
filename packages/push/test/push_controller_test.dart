@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:ui' show AppLifecycleState;
 
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -83,6 +84,33 @@ class _Rig {
 }
 
 void main() {
+  test('allowed in the phone settings but offline on return: the next return '
+      'looks again', () async {
+    final binding = TestWidgetsFlutterBinding.ensureInitialized();
+    Future<void> comeBack() async {
+      binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await pumpEventQueue();
+    }
+
+    final rig = _Rig(
+      source: FakePushTokenSource(permission: PushPermission.denied),
+    );
+    await pumpEventQueue();
+    expect(rig.status, PushStatus.denied);
+
+    rig.source.permissionState = PushPermission.granted;
+    for (final path in ['/push/config', '/push/devices/']) {
+      rig.respond = (o) =>
+          o.path.startsWith(path) ? errorBody(503, 'COMMON.INTERNAL') : null;
+      await comeBack();
+      expect(rig.status, PushStatus.denied, reason: '$path failed');
+    }
+
+    rig.respond = null;
+    await comeBack();
+    expect(rig.status, PushStatus.enabled);
+  });
+
   // the controller watches the app lifecycle
   TestWidgetsFlutterBinding.ensureInitialized();
 

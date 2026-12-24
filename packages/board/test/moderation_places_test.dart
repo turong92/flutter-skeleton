@@ -25,12 +25,66 @@ void main() {
         commentJson(11),
         commentJson(12, mine: true),
         commentJson(13, body: null, status: 'DELETED'),
+        // the owner of the post can read it, the server takes no report on it
+        commentJson(14, body: 'waiting', status: 'PENDING'),
       ];
     await pumpBoard(tester, server, _view());
     expect(find.text('post menu 1'), findsOneWidget);
     expect(find.text('comment menu 11'), findsOneWidget);
     expect(find.text('comment menu 12'), findsNothing);
     expect(find.text('comment menu 13'), findsNothing);
+    expect(find.text('comment menu 14'), findsNothing);
+  });
+
+  testWidgets('blocking whom I was answering ends the answer and keeps my '
+      'words', (tester) async {
+    final server = FakeBoard()..comments = [commentJson(11)];
+    final container = await pumpBoard(tester, server, _view());
+    for (final key in ['reply-11', 'comment-11-react-LIKE']) {
+      expect(tester.getSize(find.byKey(ValueKey(key))).height, 48);
+    }
+    await tester.tap(find.byKey(const ValueKey('reply-11')));
+    await tester.pump();
+    await tester.enterText(find.byType(TextField), 'my words');
+    expect(find.textContaining('Replying to'), findsOneWidget);
+
+    server.comments = [
+      {...commentJson(11, body: null), 'authorName': null},
+    ];
+    container.invalidate(boardCommentsProvider);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Replying to'), findsNothing);
+    expect(find.text('my words'), findsOneWidget);
+  });
+
+  testWidgets('a list or comments that could not be read again say so above '
+      'the old ones', (tester) async {
+    final server = FakeBoard()..comments = [commentJson(11)];
+    final container = await pumpBoard(
+      tester,
+      server,
+      Column(
+        children: [
+          Expanded(
+            child: PostListView(board: 'general', onOpen: (_) {}),
+          ),
+          Expanded(child: _view()),
+        ],
+      ),
+    );
+    server.respond = (_) => errorBody(500, 'COMMON.INTERNAL');
+    container
+      ..invalidate(boardPostListProvider)
+      ..invalidate(boardCommentsProvider);
+    await tester.pumpAndSettle();
+    expect(find.text('Could not load.'), findsNWidgets(2));
+    expect(find.text('Title'), findsWidgets);
+    expect(find.text('comment'), findsOneWidget);
+
+    server.respond = null;
+    await tester.tap(find.text('Try again').first);
+    await tester.pumpAndSettle();
+    expect(find.text('Could not load.'), findsOneWidget);
   });
 
   testWidgets('my own post has no such place', (tester) async {

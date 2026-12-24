@@ -21,7 +21,7 @@ The source is `capabilities.json` (schema `docs/capabilities.schema.json`); this
 | `auth` | Email and password sign-in, account lifecycle (sign-up, email verification, password reset, account deletion), secure token storage, silent refresh on 401 with a single in-flight refresh, session state (Riverpod), go_router redirect helpers and the forms. | in every project | auth, auth-session, account | `auth`, `account-lifecycle`, `session-refresh` |
 | `legal` | Legal documents and consents: the sign-up consent boxes, a document page, the re-consent screen and the 403 LEGAL.RECONSENT_REQUIRED handling (go_router redirect to /consent), and the person's consent history (agreements and withdrawals, newest first, paged). | in every project | legal, legal-jdbc | `legal`, `legal-documents` |
 | `board` | Board posts, nested comments and reactions: list with paging, detail, editor, idempotent submits, delete and edit only for your own. | `--packages board` | board, board-jdbc | `board` |
-| `moderation` | Report what somebody wrote and block its author: a menu for a post or a comment, the report sheet (six reasons and a note), the block question, and the list of people I blocked with unblock. The app stores ask for it of an app that shows what users write. | `--packages moderation` | moderation, moderation-jdbc, job-queue-jdbc, user-block, user-block-jdbc | `moderation` |
+| `moderation` | Report what somebody wrote and block its author: a menu for a post or a comment, the report sheet (six reasons and a note), the block question, and the list of people I blocked with unblock. The app stores ask for it of an app that shows what users write. | `--packages moderation` | moderation, moderation-jdbc, job-queue-jdbc, user-block, user-block-jdbc | — |
 | `inquiry` | A contact form: what it is about, a message of 10 to 2000 characters, an optional email for the reply, a place for the app's human check and one for its notice. Works signed in and signed out; a message that did not go out stays in the form. | `--packages inquiry` | inquiry | `inquiry` |
 | `push` | Push notifications through FCM: device registration, permission prompt, per-kind settings, a test notification, tapped-link handling (with a fallback path for a push without a link), removing the device on sign-out, and the consent screen for promotional push (advertising and night delivery, withdrawal, two-year reconfirmation) in package:skeleton_push/advertising.dart. The app initializes Firebase. | `--packages push` | notification-push, notification-push-jdbc, notification-fcm | `push` |
 | `notifications` | The notification inbox: the list with paging and pull to refresh, unread marks, folded rows, mark one and mark all as read, an unread badge for a tab, and one "read it again" call for a realtime event, a push in front or the app coming back. Everything is keyed by the signed-in account. The app builds the tab and the route. | `--packages notifications` | notification, notification-jdbc | `notifications` |
@@ -93,7 +93,7 @@ The source is `capabilities.json` (schema `docs/capabilities.schema.json`); this
 
 - Where: `skeleton_board` (`packages/board`) · package
 - How to take it: `--packages board`
-- Needs: `api-client`
+- Needs: `api-client` · `ui`
 - Backend: modules `board` · `board-jdbc` · more when present `author-profile` · `idempotency` · paths `/api/v1/boards`
 - Backend docs (kotlin-skeleton): `docs/modules/board.md` · `docs/modules/board-jdbc.md` · `docs/board-http-contract.md`
 - Docs: `packages/board/README.md`
@@ -109,7 +109,7 @@ The source is `capabilities.json` (schema `docs/capabilities.schema.json`); this
 - Backend: modules `moderation` · `moderation-jdbc` · `job-queue-jdbc` · `user-block` · `user-block-jdbc` · paths `/api/v1/reports` · `/api/v1/blocks`
 - Backend docs (kotlin-skeleton): `docs/modules/moderation.md` · `docs/modules/moderation-jdbc.md` · `docs/modules/job-queue-jdbc.md` · `docs/modules/user-block.md` · `docs/modules/user-block-jdbc.md`
 - Docs: `packages/moderation/README.md`
-- Web twin (react-skeleton): `moderation`
+- Web twin (react-skeleton): —
 - Not for: The starter's screens without board: they come with --packages board,moderation / The operators' side: reading reports, hiding and restoring / Reporting while signed out
 - Keywords: 신고, 차단, 차단 목록, 사용자 차단, 앱 심사 / report, block user, blocked users, moderation, user generated content, app store review
 

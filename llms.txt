@@ -26,12 +26,12 @@
   - backend: modules `legal` · `legal-jdbc` · paths `/api/v1/legal`; react twin: legal, legal-documents
   - keywords: 약관, 동의, 재동의, 개인정보 처리방침, 법적 문서 / terms, consent, reconsent, privacy policy, legal documents
 - `board`: Board posts, nested comments and reactions: list with paging, detail, editor, idempotent submits, delete and edit only for your own.
-  - take: `--packages board`; needs: api-client
+  - take: `--packages board`; needs: api-client, ui
   - backend: modules `board` · `board-jdbc` · more when present `author-profile` · `idempotency` · paths `/api/v1/boards`; react twin: board
   - keywords: 게시판, 글, 댓글, 대댓글, 반응, 좋아요 / board, posts, comments, replies, reactions, likes
 - `moderation`: Report what somebody wrote and block its author: a menu for a post or a comment, the report sheet (six reasons and a note), the block question, and the list of people I blocked with unblock. The app stores ask for it of an app that shows what users write.
   - take: `--packages moderation`; needs: api-client, ui
-  - backend: modules `moderation` · `moderation-jdbc` · `job-queue-jdbc` · `user-block` · `user-block-jdbc` · paths `/api/v1/reports` · `/api/v1/blocks`; react twin: moderation
+  - backend: modules `moderation` · `moderation-jdbc` · `job-queue-jdbc` · `user-block` · `user-block-jdbc` · paths `/api/v1/reports` · `/api/v1/blocks`; react twin: —
   - keywords: 신고, 차단, 차단 목록, 사용자 차단, 앱 심사 / report, block user, blocked users, moderation, user generated content, app store review
 - `inquiry`: A contact form: what it is about, a message of 10 to 2000 characters, an optional email for the reply, a place for the app's human check and one for its notice. Works signed in and signed out; a message that did not go out stays in the form.
   - take: `--packages inquiry`; needs: api-client, ui

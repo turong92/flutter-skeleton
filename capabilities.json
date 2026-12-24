@@ -117,7 +117,7 @@
       "package": "skeleton_board",
       "path": "packages/board",
       "stampFlag": { "flag": "--packages board", "included": "flag" },
-      "needs": ["api-client"],
+      "needs": ["api-client", "ui"],
       "backend": {
         "modules": ["board", "board-jdbc"],
         "oneOfModules": [],
@@ -175,9 +175,7 @@
         ]
       },
       "pairsWith": {
-        "react": [
-          "moderation"
-        ]
+        "react": []
       },
       "docs": [
         "packages/moderation/README.md"

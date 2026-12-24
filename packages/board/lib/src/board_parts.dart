@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:skeleton_ui/skeleton_ui.dart';
 
 import 'board_labels.dart';
 
@@ -7,6 +9,16 @@ import 'board_labels.dart';
 /// out where the width is unbounded and blanks the whole screen.
 final inlineFilledStyle = FilledButton.styleFrom(
   minimumSize: const Size(0, 40),
+);
+
+/// For the small buttons under a post or a comment: 32 high to look at, 48 to
+/// press. The 8 above and below are part of the button, so what stands around
+/// it leaves that much less space.
+const smallButtonStyle = ButtonStyle(
+  // A denser one would take the difference off the pressed area too.
+  visualDensity: VisualDensity.standard,
+  minimumSize: WidgetStatePropertyAll(Size(0, 32)),
+  tapTargetSize: MaterialTapTargetSize.padded,
 );
 
 /// A failed read: the message and a button that reads again.
@@ -32,6 +44,33 @@ class LoadError extends StatelessWidget {
       ),
     );
   }
+}
+
+/// [child] is what was read before; when reading it again failed, a strip above
+/// it says so.
+class StaleStrip extends StatelessWidget {
+  const StaleStrip({
+    super.key,
+    required this.labels,
+    required this.value,
+    required this.onRetry,
+    required this.child,
+  });
+
+  final BoardLabels labels;
+  final AsyncValue<Object?> value;
+  final VoidCallback onRetry;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => LoadState(
+    loading: value.isLoading,
+    failed: value.hasError,
+    message: labels.loadFailed,
+    retryLabel: labels.retry,
+    onRetry: onRetry,
+    child: child,
+  );
 }
 
 /// Takes the place of the write button, the editor and the comment box when

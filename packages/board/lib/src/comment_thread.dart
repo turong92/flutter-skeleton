@@ -48,7 +48,7 @@ class CommentThreads extends ConsumerWidget {
   final Future<bool> Function(Comment comment, String body) onEdit;
   final void Function(Comment comment) onDelete;
 
-  /// Drawn next to the name on a readable comment of somebody else.
+  /// Drawn next to the name on a published comment of somebody else.
   final Widget Function(BuildContext context, Comment comment)? actions;
 
   @override
@@ -56,22 +56,27 @@ class CommentThreads extends ConsumerWidget {
     final provider = boardCommentsProvider(post);
     final comments = ref.watch(provider);
     return switch (comments) {
-      AsyncValue(:final value?) => Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          if (value.items.isEmpty) Text(labels.noComments),
-          for (final comment in value.items) _node(context, comment),
-          if (value.hasNext)
-            Padding(
-              padding: const EdgeInsets.only(top: 8),
-              child: OutlinedButton(
-                onPressed: value.loadingMore
-                    ? null
-                    : ref.read(provider.notifier).loadMore,
-                child: Text(labels.moreComments),
+      AsyncValue(:final value?) => StaleStrip(
+        labels: labels,
+        value: comments,
+        onRetry: () => ref.invalidate(provider),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if (value.items.isEmpty) Text(labels.noComments),
+            for (final comment in value.items) _node(context, comment),
+            if (value.hasNext)
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: OutlinedButton(
+                  onPressed: value.loadingMore
+                      ? null
+                      : ref.read(provider.notifier).loadMore,
+                  child: Text(labels.moreComments),
+                ),
               ),
-            ),
-        ],
+          ],
+        ),
       ),
       AsyncError() => LoadError(
         labels: labels,
@@ -99,7 +104,12 @@ class CommentThreads extends ConsumerWidget {
               onToggleReaction(comment, type, picked: picked),
           onEdit: (body) => onEdit(comment, body),
           onDelete: () => onDelete(comment),
-          actions: comment.mine || comment.body == null ? null : actions,
+          actions:
+              comment.mine ||
+                  comment.body == null ||
+                  comment.status != CommentStatus.published
+              ? null
+              : actions,
         ),
         for (final reply in comment.replies)
           Container(
@@ -190,10 +200,14 @@ class _CommentTileState extends State<_CommentTile> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final shown = comment.status == CommentStatus.published && !comment.blocked;
+    final buttons =
+        !_editing &&
+        comment.status == CommentStatus.published &&
+        !comment.blocked;
     final date = formatDate(comment.createdAt);
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 8),
+      // the buttons bring their own space (smallButtonStyle)
+      padding: EdgeInsets.only(top: 8, bottom: buttons ? 0 : 8),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -220,50 +234,40 @@ class _CommentTileState extends State<_CommentTile> {
                   ? const TextStyle(fontStyle: FontStyle.italic)
                   : null,
             ),
-          if (shown && !_editing)
-            Padding(
-              padding: const EdgeInsets.only(top: 6),
-              child: Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                children: [
-                  ReactionBar(
-                    keyPrefix: 'comment-${comment.id}-react',
-                    types: widget.reactionTypes,
-                    styles: widget.reactionStyles,
-                    state: comment.reactions,
-                    onToggle: widget.busy ? null : widget.onToggleReaction,
+          if (buttons)
+            Wrap(
+              spacing: 8,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                ReactionBar(
+                  keyPrefix: 'comment-${comment.id}-react',
+                  types: widget.reactionTypes,
+                  styles: widget.reactionStyles,
+                  state: comment.reactions,
+                  onToggle: widget.busy ? null : widget.onToggleReaction,
+                ),
+                if (widget.canReply)
+                  OutlinedButton(
+                    key: ValueKey('reply-${comment.id}'),
+                    style: smallButtonStyle,
+                    onPressed: widget.onReply,
+                    child: Text(labels.reply),
                   ),
-                  if (widget.canReply)
-                    OutlinedButton(
-                      key: ValueKey('reply-${comment.id}'),
-                      style: const ButtonStyle(
-                        visualDensity: VisualDensity.compact,
-                      ),
-                      onPressed: widget.onReply,
-                      child: Text(labels.reply),
-                    ),
-                  if (comment.mine)
-                    OutlinedButton(
-                      key: ValueKey('edit-comment-${comment.id}'),
-                      style: const ButtonStyle(
-                        visualDensity: VisualDensity.compact,
-                      ),
-                      onPressed: widget.busy ? null : _startEdit,
-                      child: Text(labels.edit),
-                    ),
-                  if (comment.mine)
-                    OutlinedButton(
-                      key: ValueKey('delete-comment-${comment.id}'),
-                      style: const ButtonStyle(
-                        visualDensity: VisualDensity.compact,
-                      ),
-                      onPressed: widget.busy ? null : widget.onDelete,
-                      child: Text(labels.delete),
-                    ),
-                ],
-              ),
+                if (comment.mine)
+                  OutlinedButton(
+                    key: ValueKey('edit-comment-${comment.id}'),
+                    style: smallButtonStyle,
+                    onPressed: widget.busy ? null : _startEdit,
+                    child: Text(labels.edit),
+                  ),
+                if (comment.mine)
+                  OutlinedButton(
+                    key: ValueKey('delete-comment-${comment.id}'),
+                    style: smallButtonStyle,
+                    onPressed: widget.busy ? null : widget.onDelete,
+                    child: Text(labels.delete),
+                  ),
+              ],
             ),
         ],
       ),

@@ -49,7 +49,12 @@ class PostListView extends ConsumerWidget {
           child: RefreshIndicator(
             onRefresh: () => ref.refresh(provider.future),
             child: switch (posts) {
-              AsyncValue(:final value?) => _list(context, ref, value),
+              AsyncValue(:final value?) => StaleStrip(
+                labels: labels,
+                value: posts,
+                onRetry: () => ref.invalidate(provider),
+                child: _list(context, ref, value),
+              ),
               AsyncError() => ListView(
                 physics: const AlwaysScrollableScrollPhysics(),
                 children: [

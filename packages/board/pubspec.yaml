@@ -13,6 +13,7 @@ dependencies:
     sdk: flutter
   flutter_riverpod: ^3.4.3
   skeleton_api_client: any # workspace sibling
+  skeleton_ui: any # workspace sibling
 
 dev_dependencies:
   flutter_test:

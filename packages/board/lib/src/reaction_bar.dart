@@ -55,7 +55,6 @@ class ReactionBar extends StatelessWidget {
   Widget build(BuildContext context) {
     return Wrap(
       spacing: 8,
-      runSpacing: 8,
       children: [for (final type in types) _button(context, type)],
     );
   }
@@ -71,22 +70,17 @@ class ReactionBar extends StatelessWidget {
     final press = onToggle == null
         ? null
         : () => onToggle!(type, picked: picked);
-    final compact = ButtonStyle(
-      visualDensity: VisualDensity.compact,
-      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-      minimumSize: inlineFilledStyle.minimumSize,
-    );
     return picked
         ? FilledButton.tonalIcon(
             key: ValueKey('$keyPrefix-$type'),
-            style: compact,
+            style: smallButtonStyle,
             onPressed: press,
             icon: Icon(style.icon, size: 18),
             label: Text(text),
           )
         : OutlinedButton.icon(
             key: ValueKey('$keyPrefix-$type'),
-            style: compact,
+            style: smallButtonStyle,
             onPressed: press,
             icon: Icon(style.icon, size: 18),
             label: Text(text),

@@ -146,8 +146,32 @@ class _PostDetailViewState extends ConsumerState<PostDetailView> {
     if (deleted && mounted) widget.onDeleted();
   }
 
+  /// The comments were read again: an answer to one that was deleted, hidden or
+  /// blocked meanwhile would be refused. The words written so far stay.
+  void _checkReplyTo(AsyncValue<PagedState<Comment>> comments) {
+    final replyTo = _replyTo;
+    final read = comments.value;
+    if (replyTo == null || read == null) return;
+    if (comments.isLoading || comments.hasError) return;
+    final now = _find(read.items, replyTo.id);
+    // Not there: gone, unless it may be on a page that is not read again yet.
+    final answerable = now == null
+        ? read.hasNext
+        : now.status == CommentStatus.published && !now.blocked;
+    if (!answerable) setState(() => _replyTo = null);
+  }
+
+  static Comment? _find(List<Comment> comments, int id) {
+    for (final comment in comments) {
+      if (comment.id == id) return comment;
+      if (_find(comment.replies, id) case final reply?) return reply;
+    }
+    return null;
+  }
+
   @override
   Widget build(BuildContext context) {
+    ref.listen(boardCommentsProvider(_ref), (_, now) => _checkReplyTo(now));
     final post = ref.watch(boardPostProvider(_ref));
     return switch (post) {
       AsyncValue(:final value?) => _content(context, value),
@@ -198,7 +222,8 @@ class _PostDetailViewState extends ConsumerState<PostDetailView> {
                     padding: const EdgeInsets.only(top: 12),
                     child: draw(context, photo),
                   ),
-              const SizedBox(height: 16),
+              // 16 to look at: the buttons bring 8 (smallButtonStyle)
+              const SizedBox(height: 8),
               if (config != null)
                 ReactionBar(
                   keyPrefix: 'post-react',
@@ -209,7 +234,7 @@ class _PostDetailViewState extends ConsumerState<PostDetailView> {
                 ),
               if (post.mine)
                 Padding(
-                  padding: const EdgeInsets.only(top: 12),
+                  padding: const EdgeInsets.only(top: 4),
                   child: Row(
                     children: [
                       OutlinedButton.icon(

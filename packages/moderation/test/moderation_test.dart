@@ -183,7 +183,7 @@ void main() {
     await tester.ensureVisible(find.byKey(ReportSheet.submitKey));
     await tester.tap(find.byKey(ReportSheet.submitKey));
     await tester.pumpAndSettle();
-    expect(find.textContaining('a lot of reports'), findsOneWidget);
+    expect(find.textContaining('a lot of requests'), findsOneWidget);
     expect(find.text('why'), findsOneWidget);
 
     server.respond = null;

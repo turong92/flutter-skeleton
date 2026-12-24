@@ -50,7 +50,7 @@ class ModerationLabels {
     this.errorBlockLimit =
         'You cannot block more people. Unblock someone in the settings first.',
     this.errorTooMany =
-        'You have sent a lot of reports. Please try again a little later.',
+        'That was a lot of requests. Please try again a little later.',
     this.errorEmailRequired = 'Add an email address to your account first.',
     this.errorLoginIdRequired = 'Choose a login ID for your account first.',
     this.errorOffline = 'No connection. Check the network and try again.',
@@ -104,7 +104,7 @@ class ModerationLabels {
             '지금은 볼 수 없는 글이나 댓글이라 여기서는 차단할 수 없어요. 이 사람의 다른 글이나 댓글에서 차단해 주세요.',
         errorNoAuthor: '비회원이거나 탈퇴한 사람이라 차단할 수 없어요.',
         errorBlockLimit: '더 차단할 수 없어요. 설정에서 다른 사람의 차단을 먼저 풀어 주세요.',
-        errorTooMany: '신고가 너무 잦아요. 잠시 뒤에 다시 해 주세요.',
+        errorTooMany: '요청이 너무 잦아요. 잠시 뒤에 다시 해 주세요.',
         errorEmailRequired: '먼저 계정에 이메일 주소를 추가해 주세요.',
         errorLoginIdRequired: '먼저 계정의 아이디를 정해 주세요.',
         errorOffline: '연결이 안 돼요. 네트워크를 확인하고 다시 시도해 주세요.',

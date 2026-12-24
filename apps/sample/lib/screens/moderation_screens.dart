@@ -32,8 +32,11 @@ class BoardModerationMenu extends StatelessWidget {
       onSignIn: () => context.go('/login'),
       onBlocked: () {
         _readBoardAgain(container);
-        // The post itself is gone for the reader when its author is.
-        if (author.id == post.author.id && context.mounted) {
+        // The post itself is gone for the reader when its author is. Mounted is
+        // not enough: the post also stays alive under another tab.
+        if (author.id == post.author.id &&
+            context.mounted &&
+            GoRouter.of(context).state.uri.path == '/board/${post.id}') {
           context.go('/board');
         }
       },

@@ -320,6 +320,30 @@ void main() {
     expect(find.text('A post of Alice'), findsOneWidget);
   });
 
+  testWidgets('a block that goes through after the person went to another tab '
+      'does not bring them back', (tester) async {
+    await tester.pumpWidget(_app(server));
+    await _signIn(tester, 'ann');
+    await tester.tap(find.text('A post of Alice'));
+    await tester.pumpAndSettle();
+    await _choose(
+      tester,
+      find.byType(ModerationMenu).first,
+      'Block this person',
+    );
+    server.hold = Completer();
+    await tester.tap(block);
+    await tester.pump();
+    ProviderScope.containerOf(tester.element(find.byType(SampleApp)))
+        .read(routerProvider)
+        .go('/settings');
+    await tester.pump(const Duration(seconds: 1));
+    server.hold!.complete();
+    await tester.pumpAndSettle();
+    expect(server.blocks['ann'], ['acc_alice']);
+    expect(location(tester), '/settings');
+  });
+
   testWidgets('a report is thanked for with the offer to block; saying yes on '
       'a comment empties it and keeps the post and the answers', (
     tester,

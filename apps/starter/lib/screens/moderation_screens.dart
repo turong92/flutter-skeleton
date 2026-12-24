@@ -34,7 +34,12 @@ class BoardModerationMenu extends StatelessWidget {
       onBlocked: () {
         _readBoardAgain(container);
         // The post itself is gone for the reader when its author is.
-        if (author.id == post.author.id && context.mounted) context.pop();
+        // Only from the post: a page may have been opened over it meanwhile.
+        if (author.id == post.author.id &&
+            context.mounted &&
+            GoRouter.of(context).state.uri.path == '/board/${post.id}') {
+          context.pop();
+        }
       },
     );
   }

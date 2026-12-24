@@ -74,7 +74,7 @@ class BlockedUsersView extends ConsumerWidget {
           child: Column(
             spacing: SkeletonSpace.sm,
             children: [
-              if (state.loadMoreFailed) Text(labels.loadFailed),
+              if (state.loadMoreFailed) ErrorView(message: labels.loadFailed),
               Button(
                 label: labels.loadMore,
                 variant: ButtonVariant.secondary,

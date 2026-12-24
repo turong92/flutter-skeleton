@@ -12,6 +12,9 @@ import 'package:skeleton_board/skeleton_board.dart';
 // #if iap
 import 'package:skeleton_iap/skeleton_iap.dart';
 // #endif
+// #if inquiry
+import 'package:skeleton_inquiry/skeleton_inquiry.dart';
+// #endif
 import 'package:skeleton_legal/skeleton_legal.dart';
 // #if notifications
 import 'package:skeleton_notifications/skeleton_notifications.dart';
@@ -78,6 +81,11 @@ final starterWiring = <Override>[
       itemRef: AppConfig.adsRemovalItemRef,
       planCode: AppConfig.adsRemovalPlanCode,
     ),
+  ),
+  // #endif
+  // #if inquiry
+  inquiryApiProvider.overrideWith(
+    (ref) => InquiryApi(ref.watch(apiClientProvider)),
   ),
   // #endif
   // #if push

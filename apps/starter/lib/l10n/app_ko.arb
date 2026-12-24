@@ -42,6 +42,22 @@
   "@notificationsTitle": {
     "x-feature": "notifications"
   },
+  "contactTitle": "문의하기",
+  "@contactTitle": {
+    "x-feature": "inquiry"
+  },
+  "contactSent": "문의를 받았어요",
+  "@contactSent": {
+    "x-feature": "inquiry"
+  },
+  "contactSentReply": "적어 주신 이메일로 답장을 드릴게요.",
+  "@contactSentReply": {
+    "x-feature": "inquiry"
+  },
+  "contactSentNoReply": "이메일을 적지 않아 답장은 드릴 수 없어요.",
+  "@contactSentNoReply": {
+    "x-feature": "inquiry"
+  },
   "boardTitle": "게시판",
   "@boardTitle": {
     "x-feature": "board"

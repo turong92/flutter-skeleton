@@ -42,6 +42,22 @@
   "@notificationsTitle": {
     "x-feature": "notifications"
   },
+  "contactTitle": "Contact us",
+  "@contactTitle": {
+    "x-feature": "inquiry"
+  },
+  "contactSent": "We got your message",
+  "@contactSent": {
+    "x-feature": "inquiry"
+  },
+  "contactSentReply": "We will reply to the email you left.",
+  "@contactSentReply": {
+    "x-feature": "inquiry"
+  },
+  "contactSentNoReply": "You left no email, so we cannot reply.",
+  "@contactSentNoReply": {
+    "x-feature": "inquiry"
+  },
   "boardTitle": "Board",
   "@boardTitle": {
     "x-feature": "board"

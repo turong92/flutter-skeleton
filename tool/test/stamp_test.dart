@@ -376,7 +376,7 @@ void main() {
           isNot(
             contains(
               RegExp(
-                'board|storage|Board|otification|ealtime|(?<!context\\.)push|Push|irebase|iap|Iap|i18n|LanguageMenu|localeProvider|ocial|akao|aver|NidThirdParty|skeleton_ads|AdBanner|AdUnitIds|AdsPrivacy|AdsLabels|adsController|adsSdk|adsBanner|FakeAdsSdk|skeleton_audio|AudioSettings|audioSettings|AudioLabels|skeleton_app_control|AppControl|appControl',
+                'board|storage|Board|otification|ealtime|(?<!context\\.)push|Push|irebase|iap|Iap|i18n|LanguageMenu|localeProvider|ocial|akao|aver|NidThirdParty|skeleton_ads|AdBanner|AdUnitIds|AdsPrivacy|AdsLabels|adsController|adsSdk|adsBanner|FakeAdsSdk|skeleton_audio|AudioSettings|audioSettings|AudioLabels|skeleton_app_control|AppControl|appControl|nquir|contactTitle',
               ),
             ),
           ),
@@ -418,6 +418,37 @@ void main() {
           stamped('pubspec.yaml', kept),
           contains('skeleton_app_control: any'),
         );
+      },
+    );
+
+    test(
+      'picking inquiry gives the contact screen, its route, entry and texts',
+      () {
+        final kept = {'inquiry'};
+        expect(fileFeatures(starter('lib/screens/inquiry_screen.dart')), [
+          'inquiry',
+        ]);
+        expect(
+          stamped('lib/router.dart', kept),
+          contains("path: '/settings/contact'"),
+        );
+        expect(
+          stamped('lib/screens/me_screen.dart', kept),
+          contains("context.push('/settings/contact')"),
+        );
+        expect(
+          stamped('lib/wiring.dart', kept),
+          contains('inquiryApiProvider'),
+        );
+        expect(
+          stamped('pubspec.yaml', kept),
+          contains('skeleton_inquiry: any'),
+        );
+        for (final lang in ['ko', 'en']) {
+          final arb = starter('lib/l10n/app_$lang.arb');
+          expect(pruneFeatureArb(arb, kept), contains('contactSentNoReply'));
+          expect(pruneFeatureArb(arb, {}), isNot(contains('contact')));
+        }
       },
     );
 

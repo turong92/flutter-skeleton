@@ -46,6 +46,9 @@ dependencies:
   # #if iap
   skeleton_iap: any # workspace sibling
   # #endif
+  # #if inquiry
+  skeleton_inquiry: any # workspace sibling
+  # #endif
   skeleton_legal: any # workspace sibling
   # #if notifications
   skeleton_notifications: any # workspace sibling

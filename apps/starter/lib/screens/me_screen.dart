@@ -98,6 +98,12 @@ class MeScreen extends ConsumerWidget {
               onTap: () => context.push('/board'),
             ),
             // #endif
+            // #if inquiry
+            SettingsRow(
+              label: context.l10n.contactTitle,
+              onTap: () => context.push('/settings/contact'),
+            ),
+            // #endif
             SettingsRow(
               label: principal.email ?? principal.accountId,
               description: context.l10n.rolesLabel(principal.roles.join(', ')),

@@ -20,6 +20,9 @@ import 'package:skeleton_i18n/testing.dart';
 // #if iap
 import 'package:skeleton_iap/skeleton_iap.dart';
 // #endif
+// #if inquiry
+import 'package:skeleton_inquiry/skeleton_inquiry.dart';
+// #endif
 // #if social-login
 import 'package:skeleton_social_login/skeleton_social_login.dart';
 // #endif
@@ -63,6 +66,13 @@ final _backend = FakeAdapter((options) {
       return FakeAdapter.json(200, {'value': _principal, 'meta': _meta});
     case '/auth/logout':
       return FakeAdapter.empty(204);
+    // #if inquiry
+    case '/inquiries':
+      return FakeAdapter.json(202, {
+        'value': {'status': 'RECEIVED'},
+        'meta': _meta,
+      });
+    // #endif
     case '/legal/consents/me/history':
       return FakeAdapter.json(200, {
         'values': [
@@ -275,4 +285,28 @@ void main() {
     expect(find.byKey(FakeAdsSdk.bannerKey), findsOneWidget);
     // #endif
   });
+
+  // #if inquiry
+  testWidgets('a message goes out from the account screen', (tester) async {
+    await tester.pumpWidget(_app(MemoryTokenStore()));
+    await tester.pumpAndSettle();
+    await _signIn(tester, 'password');
+    await tester.scrollUntilVisible(find.text('Contact us'), 100);
+    await tester.tap(find.text('Contact us'));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(
+      find.byKey(ContactForm.bodyKey),
+      'I cannot find the export button.',
+    );
+    await tester.ensureVisible(find.byKey(ContactForm.submitKey));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(ContactForm.submitKey));
+    await tester.pumpAndSettle();
+
+    final sent = _backend.requests.lastWhere((r) => r.path == '/inquiries');
+    expect((sent.data as Map)['replyEmail'], 'user@example.com');
+    expect(find.text('We will reply to the email you left.'), findsOneWidget);
+  });
+  // #endif
 }

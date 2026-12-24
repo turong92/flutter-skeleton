@@ -15,6 +15,9 @@ import 'screens/board_screens.dart';
 // #endif
 import 'screens/consent_history_screen.dart';
 import 'screens/forgot_password_screen.dart';
+// #if inquiry
+import 'screens/inquiry_screen.dart';
+// #endif
 import 'screens/login_screen.dart';
 import 'screens/me_screen.dart';
 // #if iap
@@ -104,6 +107,12 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       // #if iap
       GoRoute(path: '/store', builder: (context, state) => const StoreScreen()),
+      // #endif
+      // #if inquiry
+      GoRoute(
+        path: '/settings/contact',
+        builder: (context, state) => const InquiryScreen(),
+      ),
       // #endif
       // #if push
       GoRoute(

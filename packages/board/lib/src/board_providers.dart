@@ -83,25 +83,40 @@ class PagedState<T> {
 abstract class PagedNotifier<T> extends AsyncNotifier<PagedState<T>> {
   Future<Page<T>> fetch(int page);
 
+  /// What tells one row from another, so a row that comes again on the next
+  /// page is left out. Null (the default) keeps every row.
+  Object? idOf(T item) => null;
+
   @override
   Future<PagedState<T>> build() async => PagedState.first(await fetch(0));
 
   Future<void> loadMore() async {
     final current = state.value;
     if (current == null || !current.hasNext || current.loadingMore) return;
+    // The list may be read again (or dropped) while the page is on its way;
+    // this ref is the one of the build that asked for it.
+    final mine = ref;
     state = AsyncData(
       current.copyWith(loadingMore: true, loadMoreFailed: false),
     );
     try {
       final page = await fetch(current.nextPage);
+      if (!mine.mounted) return;
+      // A new row pushes the others down a page: the same one can come twice.
+      final seen = {for (final item in current.items) idOf(item)};
       state = AsyncData(
         PagedState(
-          items: [...current.items, ...page.items],
+          items: [
+            ...current.items,
+            for (final item in page.items)
+              if (idOf(item) == null || seen.add(idOf(item))) item,
+          ],
           nextPage: current.nextPage + 1,
           hasNext: page.pagination.hasNext,
         ),
       );
     } on ApiRequestError {
+      if (!mine.mounted) return;
       state = AsyncData(
         current.copyWith(loadingMore: false, loadMoreFailed: true),
       );
@@ -117,6 +132,9 @@ class PostListNotifier extends PagedNotifier<PostSummary> {
   @override
   Future<Page<PostSummary>> fetch(int page) =>
       ref.read(boardApiProvider).posts(board, page: page);
+
+  @override
+  Object? idOf(PostSummary item) => item.id;
 }
 
 /// The posts of a board, page by page. `ref.invalidate` it after a post was
@@ -163,6 +181,9 @@ class CommentsNotifier extends PagedNotifier<Comment> {
   @override
   Future<Page<Comment>> fetch(int page) =>
       ref.read(boardApiProvider).comments(key.board, key.postId, page: page);
+
+  @override
+  Object? idOf(Comment item) => item.id;
 }
 
 /// The comment threads of a post. After a comment or a reaction,

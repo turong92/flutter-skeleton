@@ -101,7 +101,11 @@ class PostListView extends ConsumerWidget {
                   ),
                 ),
               )
-            : _LoadMoreOnShow(onShown: notifier.loadMore);
+            // a new list asks again even when the row stays at the same place
+            : _LoadMoreOnShow(
+                key: ObjectKey(s.items),
+                onShown: notifier.loadMore,
+              );
       },
     );
   }
@@ -167,7 +171,7 @@ class _PostTile extends StatelessWidget {
 /// The end of the list: asks for the next page once it is built (the list
 /// builds it only when it scrolls into view).
 class _LoadMoreOnShow extends StatefulWidget {
-  const _LoadMoreOnShow({required this.onShown});
+  const _LoadMoreOnShow({super.key, required this.onShown});
 
   final Future<void> Function() onShown;
 

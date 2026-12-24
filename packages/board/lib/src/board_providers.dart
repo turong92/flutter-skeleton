@@ -96,12 +96,13 @@ abstract class PagedNotifier<T> extends AsyncNotifier<PagedState<T>> {
     // The list may be read again (or dropped) while the page is on its way;
     // this ref is the one of the build that asked for it.
     final mine = ref;
-    state = AsyncData(
-      current.copyWith(loadingMore: true, loadMoreFailed: false),
-    );
+    final loading = current.copyWith(loadingMore: true, loadMoreFailed: false);
+    state = AsyncData(loading);
+    // A re-read that was already running when this began replaces the state too.
+    bool replaced() => !mine.mounted || !identical(state.value, loading);
     try {
       final page = await fetch(current.nextPage);
-      if (!mine.mounted) return;
+      if (replaced()) return;
       // A new row pushes the others down a page: the same one can come twice.
       final seen = {for (final item in current.items) idOf(item)};
       state = AsyncData(
@@ -116,7 +117,7 @@ abstract class PagedNotifier<T> extends AsyncNotifier<PagedState<T>> {
         ),
       );
     } on ApiRequestError {
-      if (!mine.mounted) return;
+      if (replaced()) return;
       state = AsyncData(
         current.copyWith(loadingMore: false, loadMoreFailed: true),
       );

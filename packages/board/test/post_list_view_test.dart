@@ -23,6 +23,36 @@ void main() {
     expect(opened?.id, 2);
   });
 
+  testWidgets('a next page dropped by a re-read is asked for again', (
+    tester,
+  ) async {
+    final server = FakeBoard();
+    final container = await pumpBoard(
+      tester,
+      server,
+      PostListView(board: 'general', onOpen: (_) {}),
+    );
+
+    var reread = false;
+    server
+      ..postPages = [
+        [postJson(1), postJson(2)],
+        [postJson(3)],
+      ]
+      ..respond = (o) {
+        if (o.queryParameters['page'] == 1 && !reread) {
+          reread = true;
+          container.invalidate(boardPostListProvider('general'));
+        }
+        return null;
+      };
+    container.invalidate(boardPostListProvider('general'));
+    await tester.pumpAndSettle();
+
+    expect(reread, true);
+    expect(find.text('excerpt 3'), findsOneWidget);
+  });
+
   testWidgets('reaching the end asks for the next page and appends it', (
     tester,
   ) async {

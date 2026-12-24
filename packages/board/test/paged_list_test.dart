@@ -37,6 +37,33 @@ void main() {
     },
   );
 
+  test('a next page asked for while the list is read again does not bring the '
+      'old rows back', () async {
+    final server = FakeBoard()
+      ..postPages = [
+        [postJson(1)],
+        [postJson(2)],
+      ];
+    final container = _containerOf(server);
+    addTearDown(container.dispose);
+    container.listen(posts, (_, _) {});
+    await container.read(posts.future);
+
+    server.postPages = [
+      [postJson(9)],
+      [postJson(2)],
+    ];
+    container.invalidate(posts);
+    final fresh = container.read(posts.future);
+    final loading = container.read(posts.notifier).loadMore();
+    await fresh;
+    await loading;
+
+    final state = container.read(posts).requireValue;
+    expect(state.items.map((p) => p.id), [9]);
+    expect(state.loadingMore, false);
+  });
+
   test('a list closed while the next page loads raises nothing', () async {
     for (final failing in [false, true]) {
       final server = FakeBoard()

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import 'button.dart';
+import 'design_tokens.dart';
 
 /// The color of the confirm button: [danger] for what cannot be undone.
 enum ConfirmTone { danger, primary }
@@ -133,6 +134,8 @@ class _ConfirmDialogState extends State<_ConfirmDialog> {
         scrollable: true,
         title: Text(widget.title),
         content: widget.description == null ? null : Text(widget.description!),
+        // Large text puts the buttons under each other.
+        actionsOverflowButtonSpacing: SkeletonTokens.spaceSm,
         actions: [
           Button(
             label: widget.cancelLabel,

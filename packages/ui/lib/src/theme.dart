@@ -163,5 +163,9 @@ ThemeData _theme(Brightness brightness) {
         minimumSize: const Size(0, 48),
       ),
     ),
+    // The same corners as the filled button it stands next to.
+    outlinedButtonTheme: OutlinedButtonThemeData(
+      style: OutlinedButton.styleFrom(shape: shape),
+    ),
   );
 }

@@ -29,6 +29,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- `skeleton_ui`: outlined buttons of `skeletonLightTheme()` / `skeletonDarkTheme()` have the corners of the filled ones (they were pills), and the buttons of `showConfirmDialog` keep a gap when large text puts them under each other. `skeleton_board`: the line beside replies shows in the dark theme.
 - `skeleton_auth`: the texts with a value in them are Korean with `.ko()` too: `codeInvalid` and `resendIn` of `EmailRegisterLabels`, `codeInvalid` of `ContactEmailLabels`, `scheduled` and `scheduledNoDate` of `DeletionPendingLabels`. They were methods and are function fields now (as in `VerifyCodeLabels`), so an app can pass its own; calls look the same, but a subclass that overrode one passes the function instead.
 - `skeleton_auth`: the resend countdown of `VerifyCodeForm` and `EmailRegisterForm` redraws the button only, not the whole form each second, and its timer stops when the wait is over.
 - `apps/sample`: the login ID, email and nickname gates share one `GET /account/me` per sign-in (`signInMeProvider`) instead of one each; it is dropped with the session (`session_scope.dart`) and read again after a gate saved something.

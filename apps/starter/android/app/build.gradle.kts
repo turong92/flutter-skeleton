@@ -1,3 +1,5 @@
+import java.net.URI
+import java.util.Base64
 import java.util.Properties
 
 plugins {
@@ -28,6 +30,15 @@ val releaseKeyProps: Properties? = System.getenv("ANDROID_KEY_PROPERTIES")
 val releaseStorePassword: String? = releaseKeyProps?.getProperty("storePasswordFile")
     ?.let { File(it).readText().trim() }
 
+// The host whose https links open the app (App Links): the one of LINK_BASE_URL
+// in env/*.json, so a dev and a prod build each take their own links.
+val linkHost: String = (project.findProperty("dart-defines") as String?).orEmpty()
+    .split(",").filter { it.isNotEmpty() }
+    .map { String(Base64.getDecoder().decode(it)) }
+    .lastOrNull { it.startsWith("LINK_BASE_URL=") }
+    ?.substringAfter("=")?.let { URI(it).host ?: error("LINK_BASE_URL must be an address like https://app.example.com, not \"$it\"") }
+    ?: "app.example.com"
+
 android {
     namespace = "com.example.starter"
     compileSdk = flutter.compileSdkVersion
@@ -51,6 +62,7 @@ android {
         // flag during build.
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+        manifestPlaceholders["linkHost"] = linkHost
         // #if social-login-kakao
         manifestPlaceholders["kakaoNativeAppKey"] = social.getProperty("kakaoNativeAppKey", "")
         // #endif

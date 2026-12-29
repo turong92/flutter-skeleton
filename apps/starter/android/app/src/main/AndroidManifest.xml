@@ -31,12 +31,13 @@
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
-            <!-- Password-reset link opens the app (App Links). A project changes only the host. -->
+            <!-- Password-reset link opens the app (App Links). The host comes from
+                 LINK_BASE_URL in env/*.json (build.gradle.kts). -->
             <intent-filter android:autoVerify="true">
                 <action android:name="android.intent.action.VIEW"/>
                 <category android:name="android.intent.category.DEFAULT"/>
                 <category android:name="android.intent.category.BROWSABLE"/>
-                <data android:scheme="https" android:host="app.example.com" android:pathPrefix="/reset-password"/>
+                <data android:scheme="https" android:host="${linkHost}" android:pathPrefix="/reset-password"/>
             </intent-filter>
         </activity>
         <!-- #if social-login-kakao -->

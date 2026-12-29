@@ -24,6 +24,7 @@ export 'src/form_parts.dart'
         LoginIdLabels,
         PasswordPolicyHint,
         PasswordPolicyLabels;
+export 'src/link_hold.dart';
 export 'src/login_form.dart';
 export 'src/login_id_form.dart';
 export 'src/login_id_required_interceptor.dart';

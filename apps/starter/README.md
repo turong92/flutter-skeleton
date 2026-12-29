@@ -88,7 +88,8 @@ The backend mails one https link, `https://app.example.com/reset-password?token=
 
 The project's part:
 
-- Change the domain in those two files and in the backend's `link-base-url`.
-- Serve `/.well-known/assetlinks.json` (package name, signing SHA-256) and `/.well-known/apple-app-site-association` (appID, path `/reset-password*`) from that domain.
+- Set the domain: `LINK_BASE_URL` in `env/*.json` (Android; the build puts its host into the `intent-filter`), `Runner.entitlements` (iOS) and the backend's `link-base-url`.
+- Serve `/.well-known/assetlinks.json` (package name, signing SHA-256) and `/.well-known/apple-app-site-association` (appID, path `/reset-password*`) from that domain. An app installed from Google Play is signed with Google's key: list both SHA-256 values, that one (Play Console, app signing) and the upload key's. Put the file online before the app: Android checks it when the app is installed (again by hand: `adb shell pm verify-app-links --re-verify <package>`).
+- For links to other pages (a shared post): add their paths to the `intent-filter`, and `LinkHold` of `skeleton_auth` around the router's `redirect`, or the splash loses the link. In-app browsers do not hand a link over by themselves; the web needs a button (`openInAppHref` of `@skeleton/auth/in-app-browser`).
 
-Not checked on a device here.
+The Android entry and host wiring opened links on an emulator in an app made from this skeleton; Universal Links are not checked on a device.

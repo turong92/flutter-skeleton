@@ -25,6 +25,7 @@ ProviderScope(
 | `authSessionProvider` | `AuthSession` notifier, state `AuthChecking` · `SignedOut` · `SignedIn(principal)`. `login(email:, password:)`, `logout()`. Starts by checking stored tokens with `GET /auth/me`. |
 | `AuthApi` (`authApiProvider`) | `login` · `refresh` · `logout` · `me`. Stores nothing. |
 | `authRedirect(ref)` · `authRefreshListenable(ref)` · `authRedirectFor(state, location)` | go_router wiring: checking → `/splash`, signed out → `/login`, signed in → off `/login` and `/splash` to `/me` (paths are parameters). |
+| `LinkHold(isLink:, homePath:, waitPaths:)` | Keeps the link the app was opened with (App Links / Universal Links) while the splash, a welcome page or the login stands before it, and goes there once the way is free: `redirect: link.wrap(authRedirect(ref))`. Used once; not kept for the next person after a sign-out. Any page outside `waitPaths` forgets it: name the sign-up pages too (`/sign-up`, `/verify`), and call `forget()` when a session ends on one of them. With `GoRouter.onException`, call `forget()` before going home. |
 | `LoginForm(labels: LoginLabels(...))` | Email/password form. Texts are parameters (default English). Shows `labels.invalidCredentials` for `AUTH.INVALID_CREDENTIALS`. |
 | `createAuthClient(...)` | The wiring behind `apiClientProvider`. Call it once per app (for code that is not Riverpod): every extra client has its own single-flight and would spend the rotated refresh token. |
 | `httpAdapterProvider` | Test seam: a fake Dio `HttpClientAdapter` (see `skeleton_api_client/testing.dart`). |
